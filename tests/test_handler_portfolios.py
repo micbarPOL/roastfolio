@@ -797,7 +797,7 @@ def test_asset_analysis_falls_back_to_liquid_isin_ticker_when_stub_has_no_histor
             return liquid_hist
 
     def ticker_factory(sym):
-        return LiquidTicker() if sym == "BITC.SW" else StubTicker()
+        return LiquidTicker() if sym == "BITC.L" else StubTicker()
 
     event = {
         "httpMethod": "GET",
@@ -833,7 +833,7 @@ def test_fetch_ticker_data_falls_back_to_liquid_isin_ticker():
     class LiquidTicker:
         @property
         def fast_info(self):
-            return SimpleNamespace(last_price=52.0, previous_close=51.0, open=51.2, currency="CHF")
+            return SimpleNamespace(last_price=52.0, previous_close=51.0, open=51.2, currency="EUR")
 
         @property
         def history_metadata(self):
@@ -851,7 +851,7 @@ def test_fetch_ticker_data_falls_back_to_liquid_isin_ticker():
             )
 
     def factory(sym):
-        return LiquidTicker() if sym == "BITC.SW" else StubTicker()
+        return LiquidTicker() if sym == "BITC.PA" else StubTicker()
 
     handler._QUOTE_CURRENCY_CACHE.clear()
     bars_cache = {}
@@ -859,6 +859,6 @@ def test_fetch_ticker_data_falls_back_to_liquid_isin_ticker():
         res = handler.fetch_ticker_data("GB00BLD4ZL17.SG", include_bars=True, bars_cache=bars_cache)
 
     assert res[0] == 52.0
-    assert handler._QUOTE_CURRENCY_CACHE["GB00BLD4ZL17.SG"] == "CHF"
+    assert handler._QUOTE_CURRENCY_CACHE["GB00BLD4ZL17.SG"] == "EUR"
     assert bars_cache["GB00BLD4ZL17.SG"]["intradayBaseline"]["previousClose"] == 51.0
     assert len(bars_cache["GB00BLD4ZL17.SG"]["comparisonBars"]) == 2

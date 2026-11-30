@@ -26,6 +26,7 @@ import portfolios  # DynamoDB portfolios + holdings helpers
 import retirement_plans
 import snapshots   # Daily snapshot + ATH helpers
 import roast_engine
+import ticker_resolver
 from observability import instrument_table, instrument_yahoo_module, observe_api, observe_stage
 
 yf = instrument_yahoo_module(yf, "prices_and_widgets")
@@ -658,13 +659,18 @@ def fetch_ticker_data(ticker_sym, include_bars=True, bars_cache=None):
         except Exception as h_err:
             print(f"  {ticker_sym} history fallback error: {h_err}")
 
-    # If ISIN-prefixed stub (e.g. GB00BLD4ZL17.SG) has no data, fall back to liquid directory ticker
+    # If ISIN-prefixed stub or dead ticker has no data, resolve via generic ticker_resolver (OpenFIGI + S3 cache)
     if price is None or prev_close is None or price <= 0:
-        fallback_sym = _resolve_isin_fallback_symbol(ticker_sym)
-        if fallback_sym:
+        fallback_sym, fallback_curr_hint = ticker_resolver.resolve_live_symbol(ticker_sym)
+        if not fallback_sym or fallback_sym == ticker_sym:
+            fallback_sym = _resolve_isin_fallback_symbol(ticker_sym)
+            fallback_curr_hint = None
+        if fallback_sym and fallback_sym != ticker_sym:
             try:
                 fb_t = yf.Ticker(fallback_sym)
                 fb_info, fb_price, fb_prev, fb_open, fb_curr = _read_yf_quote_fields(fb_t, fallback_sym)
+                if fallback_curr_hint and (not fb_curr or fb_curr == "PLN"):
+                    fb_curr = fallback_curr_hint
                 if fb_price is None or fb_prev is None or fb_price <= 0:
                     fb_h5d = fb_t.history(period="5d")
                     if not fb_h5d.empty:
@@ -1560,13 +1566,27 @@ def search_handler(event: dict) -> dict:
             except Exception:
                 pass
 
+        # For any 12-char ISIN query, also discover liquid primary exchange listings via OpenFIGI
+        openfigi_matches = []
+        if isin_query:
+            try:
+                for cand in ticker_resolver.discover_isin_search_candidates(isin_query):
+                    sym = cand.get("symbol", "")
+                    if sym and sym not in matched_symbols:
+                        openfigi_matches.append(cand)
+                        matched_symbols.add(sym)
+            except Exception:
+                pass
+
+        has_primary_listing = has_wa_quote or bool(directory_matches) or bool(openfigi_matches)
+
         yf_results = []
         for quote in raw_quotes:
             symbol = quote.get("symbol", "")
             if not symbol or symbol in matched_symbols:
                 continue
-            # When we already have the primary .WA listing for an ISIN, skip duplicate synthetic {ISIN}.SG listings
-            if isin_query and has_wa_quote and symbol.upper() == f"{isin_query}.SG":
+            # When we already have a primary liquid listing for an ISIN, skip duplicate dead {ISIN}.SG stubs
+            if isin_query and has_primary_listing and symbol.upper() == f"{isin_query}.SG":
                 continue
 
             raw_name = quote.get("longname") or quote.get("shortname") or symbol
@@ -1599,7 +1619,7 @@ def search_handler(event: dict) -> dict:
             yf_results.append(item)
             matched_symbols.add(symbol)
             
-        results = matched_owned + directory_matches + yf_results
+        results = matched_owned + ticker_resolver.rank_search_results(directory_matches + openfigi_matches + yf_results)
 
         # ── Boost Polish exchange (.WA suffix) to the top ─────────
         # If the same company name appears on both WSE and another exchange,
@@ -1869,8 +1889,11 @@ def asset_analysis_handler(event: dict) -> dict:
             hist = ticker.history(period="5d", interval="1d")
             i = "1d"
         if hist is None or hist.empty:
-            fallback_sym = _resolve_isin_fallback_symbol(ticker_symbol)
-            if fallback_sym:
+            fallback_sym, fallback_curr_hint = ticker_resolver.resolve_history_symbol(ticker_symbol)
+            if not fallback_sym or fallback_sym == ticker_symbol:
+                fallback_sym = _resolve_isin_fallback_symbol(ticker_symbol)
+                fallback_curr_hint = None
+            if fallback_sym and fallback_sym != ticker_symbol:
                 try:
                     fb_ticker = yf.Ticker(fallback_sym)
                     fb_hist = fb_ticker.history(period=p, interval=i)
@@ -1887,11 +1910,12 @@ def asset_analysis_handler(event: dict) -> dict:
                         except Exception:
                             pass
                         try:
-                            fb_curr = getattr(fb_ticker.fast_info, "currency", None)
+                            fb_curr = getattr(fb_ticker.fast_info, "currency", None) or fallback_curr_hint
                             if fb_curr:
                                 resolved_currency = fb_curr
                         except Exception:
-                            pass
+                            if fallback_curr_hint:
+                                resolved_currency = fallback_curr_hint
                 except Exception as fb_err:
                     print(f"Asset analysis fallback error for '{fallback_sym}': {fb_err}")
         history_data = []

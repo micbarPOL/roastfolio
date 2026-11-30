@@ -866,7 +866,7 @@
                     <h1 class="rel-hero-heading" id="hero-title">Release Summary &amp; Changelog</h1>
                 </div>
                 <div class="rel-version-pill-lg">
-                    <span>v15.15.4</span>
+                    <span>v15.16.0</span>
                 </div>
             </div>
 
@@ -884,7 +884,7 @@
                 <span aria-hidden="true">·</span>
                 <div class="rel-hero-meta-item">
                     <span>Latest Milestone:</span>
-                    <strong>v15.15.4 (Snapshot ISIN Stub Valuation &amp; Wrap Calendar Fix)</strong>
+                    <strong>v15.16.0 (Generic OpenFIGI ISIN Resolver &amp; Cached Alias Fallback)</strong>
                 </div>
                 <span aria-hidden="true">·</span>
                 <div class="rel-hero-meta-item">
@@ -943,6 +943,20 @@
 
         <!-- ── Release Timeline ──────────────────────────────── -->
         <section class="rel-timeline" id="rel-timeline-container" aria-label="Chronological Release Timeline">
+
+            <article class="rel-card" data-tier="minor" data-version="15.16.0">
+                <header class="rel-card-header">
+                    <div class="rel-card-title-wrap">
+                        <span class="rel-version-tag">v15.16.0</span>
+                        <h2 class="rel-card-title">Search, Prices &amp; Snapshots: Generic ISIN &amp; Alias Resolver</h2>
+                    </div>
+                    <time class="rel-date" datetime="2026-11-30">November 30, 2026</time>
+                </header>
+                <div class="rel-card-body"><ul class="rel-list">
+                    <li><strong>OpenFIGI ISIN Discovery &amp; Exchange Ranking:</strong> Added <code>lambda/ticker_resolver.py</code> so <code>/search?q=&lt;ISIN&gt;</code> resolves any country&apos;s ISIN to liquid primary exchange listings via OpenFIGI and ranks primary exchanges (<code>.WA</code>, <code>.DE</code>, <code>.AS</code>, <code>.PA</code>, <code>.L</code>, US, <code>.SW</code>) ahead of Stuttgart <code>.SG</code> stubs.</li>
+                    <li><strong>S3-Cached Live vs. Daily-History Aliases:</strong> Automatically probes and caches working liquid aliases in S3 (<code>data/ticker_alias_cache.json</code>, 14-day TTL) with separate <code>liveSymbol</code> (intraday liquidity, e.g. <code>BITC.PA</code> in EUR) and <code>historySymbol</code> (daily history coverage, e.g. <code>BITC.L</code> in USD) wired into <code>handler.py</code> and <code>snapshots.py</code>.</li>
+                </ul></div>
+            </article>
 
             <article class="rel-card" data-tier="service" data-version="15.15.4">
                 <header class="rel-card-header">
