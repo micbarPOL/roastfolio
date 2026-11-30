@@ -657,9 +657,9 @@ class SnapshotTests(unittest.TestCase):
         ]
 
         def fake_close_pair(symbol, cache, as_of_date=None):
-            if symbol == "BITC.SW":
+            if symbol == "BITC.L":
                 return (Decimal("50.00"), Decimal("49.00"))
-            if symbol == "CHFPLN=X":
+            if symbol == "USDPLN=X":
                 return (Decimal("4.60"), Decimal("4.60"))
             raise AssertionError(f"Unexpected symbol requested: {symbol}")
 

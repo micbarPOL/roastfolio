@@ -611,19 +611,14 @@ def _market_currency_for_asset(ticker: str | None, currency: str | None = "PLN")
     return "PLN"
 
 
-_ISIN_PRICE_FALLBACKS: dict[str, tuple[str, str]] = {
-    "GB00BLD4ZL17": ("BITC.SW", "CHF"),
-}
-
-
 def _resolve_snapshot_ticker(ticker: str | None) -> tuple[str | None, str | None]:
-    """Map illiquid ISIN-prefixed Yahoo stubs (e.g. GB00BLD4ZL17.SG) to (liquid_symbol, market_currency)."""
+    """Map illiquid/dead ISIN-prefixed Yahoo stubs to (liquid_history_symbol, market_currency)."""
     if not ticker:
         return ticker, None
-    raw = str(ticker).strip().upper()
-    base = raw.split(".", 1)[0]
-    if base in _ISIN_PRICE_FALLBACKS:
-        return _ISIN_PRICE_FALLBACKS[base]
+    import ticker_resolver
+    resolved_sym, resolved_curr = ticker_resolver.resolve_history_symbol(ticker)
+    if resolved_sym and resolved_sym != ticker:
+        return resolved_sym, resolved_curr
     return ticker, None
 
 
