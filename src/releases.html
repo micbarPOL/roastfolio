@@ -866,7 +866,7 @@
                     <h1 class="rel-hero-heading" id="hero-title">Release Summary &amp; Changelog</h1>
                 </div>
                 <div class="rel-version-pill-lg">
-                    <span>v15.16.0</span>
+                    <span>v15.16.1</span>
                 </div>
             </div>
 
@@ -884,12 +884,12 @@
                 <span aria-hidden="true">·</span>
                 <div class="rel-hero-meta-item">
                     <span>Latest Milestone:</span>
-                    <strong>v15.16.0 (Generic OpenFIGI ISIN Resolver &amp; Cached Alias Fallback)</strong>
+                    <strong>v15.16.1 (Monthly Wrap Month-End Boundary Fix)</strong>
                 </div>
                 <span aria-hidden="true">·</span>
                 <div class="rel-hero-meta-item">
                     <span>Released:</span>
-                    <strong id="rel-latest-date">November 17, 2026</strong>
+                    <strong id="rel-latest-date">December 1, 2026</strong>
                 </div>
                 <span aria-hidden="true">·</span>
                 <div class="rel-hero-meta-item">
@@ -944,6 +944,19 @@
         <!-- ── Release Timeline ──────────────────────────────── -->
         <section class="rel-timeline" id="rel-timeline-container" aria-label="Chronological Release Timeline">
 
+            <article class="rel-card" data-tier="service" data-version="15.16.1">
+                <header class="rel-card-header">
+                    <div class="rel-card-title-wrap">
+                        <span class="rel-version-tag">v15.16.1</span>
+                        <h2 class="rel-card-title">Monthly Wrap: Exact Month-End Boundary &amp; Streak Calculation</h2>
+                    </div>
+                    <time class="rel-date" datetime="2026-12-01">December 1, 2026</time>
+                </header>
+                <div class="rel-card-body"><ul class="rel-list">
+                    <li><strong>No Next-Month Day-1 Leakage:</strong> Fixed <code>_period_boundaries</code> in <code>lambda/wrap_generator.py</code> to end each month on the last snapshot within that calendar month (<code>&lt; next_month</code>) instead of picking the 1st day of the following month when available, preventing prior positive months from flipping negative in streak calculations and monthly email commentary.</li>
+                </ul></div>
+            </article>
+
             <article class="rel-card" data-tier="minor" data-version="15.16.0">
                 <header class="rel-card-header">
                     <div class="rel-card-title-wrap">
@@ -966,9 +979,17 @@
                     </div>
                     <time class="rel-date" datetime="2026-11-25">November 25, 2026</time>
                 </header>
-                <div class="rel-card-body"><ul class="rel-list">
-                    <li><strong>Consistent Nightly &amp; Recalculated Valuation:</strong> Added <code>_resolve_snapshot_ticker</code> (<code>GB00BLD4ZL17.SG</code> &rarr; <code>BITC.SW</code> / <code>CHF</code>) to both <code>calculate_portfolio_snapshot</code> and <code>recalculate_portfolio_snapshots_from_date</code> in <code>snapshots.py</code> so daily snapshots and Monthly Wrap-Up calendar returns match live valuations without artificial multi-day jumps.</li>
-                </ul></div>
+                <div class="rel-card-body">
+                    <ul class="rel-list">
+                        <li><strong>Consistent Nightly &amp; Recalculated Valuation:</strong> Added
+                            <code>_resolve_snapshot_ticker</code> (<code>GB00BLD4ZL17.SG</code> &rarr;
+                            <code>BITC.SW</code> / <code>CHF</code>) to both <code>calculate_portfolio_snapshot</code>
+                            and <code>recalculate_portfolio_snapshots_from_date</code> in <code>snapshots.py</code> so
+                            daily snapshots and Monthly Wrap-Up calendar returns match live valuations without
+                            artificial multi-day jumps.
+                        </li>
+                    </ul>
+                </div>
             </article>
 
             <article class="rel-card" data-tier="service" data-version="15.15.3">
@@ -979,9 +1000,17 @@
                     </div>
                     <time class="rel-date" datetime="2026-11-25">November 25, 2026</time>
                 </header>
-                <div class="rel-card-body"><ul class="rel-list">
-                    <li><strong>Thinly Traded Holding Support:</strong> Updated <code>intraday-comparison.js</code> so holdings with confirmed exchange session metadata matching the benchmark open (<code>baseline.sessionStart === start</code>) accept a first trade print arriving later in the session (<code>baseline.openTime &lt;= until</code>) and display the flat-until-first-print warning note instead of failing with <code>Session-start price unavailable</code>.</li>
-                </ul></div>
+                <div class="rel-card-body">
+                    <ul class="rel-list">
+                        <li><strong>Thinly Traded Holding Support:</strong> Updated <code>intraday-comparison.js</code>
+                            so holdings with confirmed exchange session metadata matching the benchmark open
+                            (<code>baseline.sessionStart === start</code>) accept a first trade print arriving later in
+                            the session (<code>baseline.openTime &lt;= until</code>) and display the
+                            flat-until-first-print warning note instead of failing with
+                            <code>Session-start price unavailable</code>.
+                        </li>
+                    </ul>
+                </div>
             </article>
 
             <article class="rel-card" data-tier="service" data-version="15.15.2">
@@ -992,9 +1021,15 @@
                     </div>
                     <time class="rel-date" datetime="2026-11-18">November 18, 2026</time>
                 </header>
-                <div class="rel-card-body"><ul class="rel-list">
-                    <li><strong>Fixed -15% Depth Scale:</strong> Kept the Under the Surface (<code>ath-ocean.js</code>) depth axis fixed at <code>0%</code> to <code>-15%</code> and clamped the diver/marker and 30D low positions to the bottom (<code>y = 450</code>) when drawdown is below <code>-15%</code>, while continuing to display the exact drawdown percentage.</li>
-                </ul></div>
+                <div class="rel-card-body">
+                    <ul class="rel-list">
+                        <li><strong>Fixed -15% Depth Scale:</strong> Kept the Under the Surface
+                            (<code>ath-ocean.js</code>) depth axis fixed at <code>0%</code> to <code>-15%</code> and
+                            clamped the diver/marker and 30D low positions to the bottom (<code>y = 450</code>) when
+                            drawdown is below <code>-15%</code>, while continuing to display the exact drawdown
+                            percentage.</li>
+                    </ul>
+                </div>
             </article>
 
             <article class="rel-card" data-tier="service" data-version="15.15.1">
@@ -1005,9 +1040,16 @@
                     </div>
                     <time class="rel-date" datetime="2026-11-17">November 17, 2026</time>
                 </header>
-                <div class="rel-card-body"><ul class="rel-list">
-                    <li><strong>Fit-to-Screen Preview &amp; Centering:</strong> Reduced <code>.daily-share-dialog</code> width, constrained preview canvas height (<code>max-height: min(62dvh, 520px)</code> on desktop and <code>42dvh</code> on mobile), and centered the modal on all viewports with <code>inset: 0; margin: auto</code> so it fits without scrolling.</li>
-                </ul></div>
+                <div class="rel-card-body">
+                    <ul class="rel-list">
+                        <li><strong>Fit-to-Screen Preview &amp; Centering:</strong> Reduced
+                            <code>.daily-share-dialog</code> width, constrained preview canvas height
+                            (<code>max-height: min(62dvh, 520px)</code> on desktop and <code>42dvh</code> on mobile),
+                            and centered the modal on all viewports with <code>inset: 0; margin: auto</code> so it fits
+                            without scrolling.
+                        </li>
+                    </ul>
+                </div>
             </article>
 
             <article class="rel-card" data-tier="minor" data-version="15.15.0">
@@ -1018,11 +1060,17 @@
                     </div>
                     <time class="rel-date" datetime="2026-11-17">November 17, 2026</time>
                 </header>
-                <div class="rel-card-body"><ul class="rel-list">
-                    <li class="rel-item">Share daily percentage and optional PLN returns as post or story images using the monthly recap poster style.</li>
-                    <li class="rel-item">Include actual portfolio and benchmark minute-bar curves with timestamps and constant-FX disclosure, or an explicit unavailable state when comparison data is missing.</li>
-                    <li class="rel-item">Export PNG locally or use native file sharing for WhatsApp and other installed social apps where supported.</li>
-                </ul></div>
+                <div class="rel-card-body">
+                    <ul class="rel-list">
+                        <li class="rel-item">Share daily percentage and optional PLN returns as post or story images
+                            using the monthly recap poster style.</li>
+                        <li class="rel-item">Include actual portfolio and benchmark minute-bar curves with timestamps
+                            and constant-FX disclosure, or an explicit unavailable state when comparison data is
+                            missing.</li>
+                        <li class="rel-item">Export PNG locally or use native file sharing for WhatsApp and other
+                            installed social apps where supported.</li>
+                    </ul>
+                </div>
             </article>
 
             <article class="rel-card" data-tier="service" data-version="15.14.7">
@@ -1033,9 +1081,15 @@
                     </div>
                     <time class="rel-date" datetime="2026-11-17">November 17, 2026</time>
                 </header>
-                <div class="rel-card-body"><ul class="rel-list">
-                    <li><strong>Timestamp Tie-Breaker:</strong> Updated <code>LedgerTransactions</code> in <code>ledger-transactions.js</code> to preserve <code>createdAt</code> / <code>updatedAt</code> timestamps and sort same-day transactions from newest to oldest by full timestamp (including hour, minute, and second) instead of value.</li>
-                </ul></div>
+                <div class="rel-card-body">
+                    <ul class="rel-list">
+                        <li><strong>Timestamp Tie-Breaker:</strong> Updated <code>LedgerTransactions</code> in
+                            <code>ledger-transactions.js</code> to preserve <code>createdAt</code> /
+                            <code>updatedAt</code> timestamps and sort same-day transactions from newest to oldest by
+                            full timestamp (including hour, minute, and second) instead of value.
+                        </li>
+                    </ul>
+                </div>
             </article>
 
             <article class="rel-card" data-tier="service" data-version="15.14.6">
@@ -1046,9 +1100,16 @@
                     </div>
                     <time class="rel-date" datetime="2026-11-17">November 17, 2026</time>
                 </header>
-                <div class="rel-card-body"><ul class="rel-list">
-                    <li><strong>Live Intraday &amp; Previous Close Fallback:</strong> Added <code>_resolve_isin_fallback_symbol</code> to <code>fetch_ticker_data</code> in <code>handler.py</code> so ISIN-prefixed stubs without Yahoo price/intraday data (e.g. <code>GB00BLD4ZL17.SG</code>) resolve live price, <code>previousClose</code>, currency, and intraday comparison bars from their liquid directory listing (<code>BITC.SW</code>).</li>
-                </ul></div>
+                <div class="rel-card-body">
+                    <ul class="rel-list">
+                        <li><strong>Live Intraday &amp; Previous Close Fallback:</strong> Added
+                            <code>_resolve_isin_fallback_symbol</code> to <code>fetch_ticker_data</code> in
+                            <code>handler.py</code> so ISIN-prefixed stubs without Yahoo price/intraday data (e.g.
+                            <code>GB00BLD4ZL17.SG</code>) resolve live price, <code>previousClose</code>, currency, and
+                            intraday comparison bars from their liquid directory listing (<code>BITC.SW</code>).
+                        </li>
+                    </ul>
+                </div>
             </article>
 
             <article class="rel-card" data-tier="service" data-version="15.14.5">
@@ -1059,10 +1120,21 @@
                     </div>
                     <time class="rel-date" datetime="2026-11-17">November 17, 2026</time>
                 </header>
-                <div class="rel-card-body"><ul class="rel-list">
-                    <li><strong>No-Store GET &amp; Mutation Cache Reset:</strong> Updated <code>PortfolioClient._fetch</code> to use <code>cache: &apos;no-store&apos;</code> for GET requests and clear in-flight GET dedupe entries on mutations, and invalidated <code>LedgerTransactions</code> after <code>addTransaction</code> and <code>updateTransaction</code>.</li>
-                    <li><strong>Race-Safe Ledger Reload:</strong> Added <code>invalidate()</code>, <code>isLoaded()</code>, and a generation guard (<code>_loadGen</code>) in <code>LedgerTransactions.loadRows</code> so saving a transaction always refreshes the Transactions screen cleanly.</li>
-                </ul></div>
+                <div class="rel-card-body">
+                    <ul class="rel-list">
+                        <li><strong>No-Store GET &amp; Mutation Cache Reset:</strong> Updated
+                            <code>PortfolioClient._fetch</code> to use <code>cache: &apos;no-store&apos;</code> for GET
+                            requests and clear in-flight GET dedupe entries on mutations, and invalidated
+                            <code>LedgerTransactions</code> after <code>addTransaction</code> and
+                            <code>updateTransaction</code>.
+                        </li>
+                        <li><strong>Race-Safe Ledger Reload:</strong> Added <code>invalidate()</code>,
+                            <code>isLoaded()</code>, and a generation guard (<code>_loadGen</code>) in
+                            <code>LedgerTransactions.loadRows</code> so saving a transaction always refreshes the
+                            Transactions screen cleanly.
+                        </li>
+                    </ul>
+                </div>
             </article>
 
             <article class="rel-card" data-tier="service" data-version="15.14.4">
@@ -1078,7 +1150,8 @@
                         <li><strong>Transactions Tooltip Styling:</strong> Added CSS rules for <code>.tx-help</code> and
                             <code>.tx-help [role="tooltip"]</code> in <code>transactions.css</code> and switched the
                             trigger to an <code>info</code> icon so the ledger/auto-cash explanation stays hidden until
-                            the info button is clicked.</li>
+                            the info button is clicked.
+                        </li>
                     </ul>
                 </div>
             </article>
@@ -1096,11 +1169,13 @@
                         <li><strong>Commission in Net Cash Impact:</strong> Updated <code>_summaryCashEffect</code>,
                             <code>validateTransactionForm</code>, and <code>_applyOptimisticTransaction</code> in
                             Wallets so commission is added to cash outflow on buys and subtracted from net proceeds on
-                            sells and dividends.</li>
+                            sells and dividends.
+                        </li>
                         <li><strong>Immediate Post-Save Wallet Refresh:</strong> Removed the 4-second
                             <code>liveDataReady</code> suppression after saving a transaction and updated
                             <code>selectPortfolio</code> to refresh wallet selector/list totals immediately when fresh
-                            live prices arrive.</li>
+                            live prices arrive.
+                        </li>
                     </ul>
                 </div>
             </article>
@@ -1120,11 +1195,13 @@
                             <code>BITC.SW</code> to the ISIN directory and added
                             <code>_resolve_isin_fallback_symbol</code> in <code>asset_analysis_handler</code> so
                             Stuttgart/ISIN stub tickers with empty Yahoo history (e.g. <code>GB00BLD4ZL17.SG</code>)
-                            automatically load price history from their liquid listing.</li>
+                            automatically load price history from their liquid listing.
+                        </li>
                         <li><strong>History Chart Canvas Guard:</strong> Added a monotonic request guard and
                             post-<code>await</code> <code>_destroyHistoryChart</code> in
                             <code>_makeCumulativeReturnChart</code> so concurrent <code>renderHistoryTab</code> calls
-                            never throw <code>Canvas is already in use</code> on <code>returnsChart</code>.</li>
+                            never throw <code>Canvas is already in use</code> on <code>returnsChart</code>.
+                        </li>
                     </ul>
                 </div>
             </article>
@@ -1143,11 +1220,13 @@
                         <li><strong>Asset Analysis Resilience:</strong> Wrapped <code>ticker.info</code> lookups in
                             <code>handle_asset_analysis</code> with a safe fallback to <code>fast_info.currency</code>
                             and market currency inference, plus daily fallback when intraday bars are empty, so
-                            European/ISIN ETNs (e.g. <code>.SG</code>) load charts reliably.</li>
+                            European/ISIN ETNs (e.g. <code>.SG</code>) load charts reliably.
+                        </li>
                         <li><strong>Post-Trade Dashboard &amp; Analysis Sync:</strong> Forced a fresh live-prices
                             refresh after saving a transaction (<code>refreshLivePrices({ force: true })</code>) so
                             Today&apos;s Movers updates immediately, and invalidated the Analysis owned-assets cache on
-                            <code>portfolioTransactionSaved</code>.</li>
+                            <code>portfolioTransactionSaved</code>.
+                        </li>
                     </ul>
                 </div>
             </article>
@@ -1164,7 +1243,8 @@
                     <ul class="rel-list">
                         <li><strong>Transaction Currency Selector:</strong> Added a currency selector (<code>PLN</code>,
                             <code>EUR</code>, <code>USD</code>, <code>GBP</code>, <code>CHF</code>) in the Wallets
-                            transaction panel for buys, sells, dividends, deposits, and withdrawals.</li>
+                            transaction panel for buys, sells, dividends, deposits, and withdrawals.
+                        </li>
                         <li><strong>Editable Conversion Rate:</strong> When the selected transaction currency differs
                             from the wallet currency, a conversion rate field appears pre-populated with the live FX
                             rate and can be edited before saving.</li>
@@ -1188,7 +1268,8 @@
                         <li class="rel-item">Resolved an issue where European and international assets (e.g. Stuttgart
                             <code>.SG</code>, XETRA <code>.DE</code>, Amsterdam <code>.AS</code>, London
                             <code>.L</code>) purchased in PLN wallets stored <code>PLN</code> as their holding currency
-                            and skipped EUR/GBP/USD-to-PLN FX conversion.</li>
+                            and skipped EUR/GBP/USD-to-PLN FX conversion.
+                        </li>
                         <li class="rel-item">Live wallet valuation, historical snapshot recalculations, and transaction
                             price suggestions now resolve the asset's market quote currency from Yahoo Finance and
                             exchange suffixes, converting prices accurately to PLN.</li>
@@ -1867,14 +1948,16 @@
                     <ul class="rel-features">
                         <li class="rel-item"><strong>Multi-Wallet Summary Consolidation:</strong> Normalized holding
                             aggregation across wallets by canonical ticker base (handling Warsaw Stock Exchange
-                            <code>.WA</code> suffixes) to unify split lots into single consolidated holdings.</li>
+                            <code>.WA</code> suffixes) to unify split lots into single consolidated holdings.
+                        </li>
                         <li class="rel-item"><strong>Today&#39;s Movers Defensive Deduplication:</strong> Added frontend
                             consolidation in <code>renderDailyBreakdown()</code> to prevent duplicate rows when
                             rendering multi-portfolio cross-holdings, preserving live market pricing, volume pace, and
                             sparklines.</li>
                         <li class="rel-item"><strong>Warsaw Ticker Suffix Preservation:</strong> Preserved canonical
                             <code>.WA</code> tickers across transaction recording, holding lookups, and transaction
-                            ledger rebuilds.</li>
+                            ledger rebuilds.
+                        </li>
                     </ul>
                 </div>
             </article>
@@ -2018,7 +2101,8 @@
                     <ul class="rel-features">
                         <li class="rel-item"><strong>Streak Placeholder Replacement:</strong> Dynamically formatted
                             <code>{streak}</code> placeholder in AI commentary templates with the exact green/red streak
-                            months count.</li>
+                            months count.
+                        </li>
                         <li class="rel-item"><strong>Email Full Dark Background:</strong> Encapsulated monthly recap
                             email template within a full-width dark table with <code>color-scheme</code> styling to
                             prevent client background truncation on Gmail and Apple Mail.</li>
@@ -2043,7 +2127,8 @@
                         <li class="rel-item"><strong>Grammarly Deactivation:</strong> Disabled Grammarly hooks across
                             all Roastfolio views and inputs via standardized attributes
                             (<code>data-gramm="false"</code>, <code>data-enable-grammarly="false"</code>,
-                            <code>spellcheck="false"</code>).</li>
+                            <code>spellcheck="false"</code>).
+                        </li>
                         <li class="rel-item"><strong>Extension Error Filtering:</strong> Enhanced global error and
                             unhandled rejection interceptors in <code>config.js</code> to suppress third-party browser
                             extension noise without masking application errors.</li>
@@ -2148,17 +2233,20 @@
                         specifically (<code>*-cache*.json</code>, <code>benchmark-*.json</code>,
                         <code>price-cache.json</code>, <code>widget-cache.json</code>), ensuring
                         <code>manifest.json</code> is properly synced and explicitly uploaded with
-                        <code>application/manifest+json</code> MIME type.</li>
+                        <code>application/manifest+json</code> MIME type.
+                    </li>
                     <li class="rel-item"><strong>Manifest Version Query Busted:</strong> Added <code>?v=14.2.1</code>
                         query parameter to <code>&lt;link rel="manifest"&gt;</code> in <code>index.html</code>, ensuring
                         browsers and desktop Chrome app shortcut updaters fetch the fresh web manifest without stale
                         caching.</li>
                     <li class="rel-item"><strong>Vector SVG Manifest Icon:</strong> Added
                         <code>roastfolio-logo.svg</code> to <code>manifest.json</code> icon declarations to enable
-                        high-resolution vector scaling on supported modern PWA engines.</li>
+                        high-resolution vector scaling on supported modern PWA engines.
+                    </li>
                     <li class="rel-item"><strong>Favicon Version Alignment:</strong> Synchronized cache-busting query
                         strings for favicons and apple-touch-icons across all subpages (<code>releases.html</code>,
-                        <code>achievements.html</code>, <code>telemetry.html</code>).</li>
+                        <code>achievements.html</code>, <code>telemetry.html</code>).
+                    </li>
                     <li class="rel-item"><strong>Service Worker Cache Refresh:</strong> Bumped service worker cache
                         namespace to <code>roastfolio-v70</code> to cycle cached app shell assets.</li>
                 </ul>
@@ -2188,7 +2276,8 @@
                     <li class="rel-item"><strong>BIMI &amp; SVG Vector Standards:</strong> Generated standalone
                         BIMI-compliant SVG vector logos (<code>roastfolio-bimi.svg</code>,
                         <code>roastfolio-logo.svg</code>) enabling email clients (Apple Mail, Yahoo, Fastmail, Gmail) to
-                        display the Roastfolio logo as the sender profile picture.</li>
+                        display the Roastfolio logo as the sender profile picture.
+                    </li>
                     <li class="rel-item"><strong>Universal Sender Avatar Documentation:</strong> Added comprehensive
                         setup guide (<code>docs/EMAIL_BRANDING_AND_SENDER_PICTURE.md</code>) covering Cloudflare BIMI
                         TXT records, Gravatar profile configuration, Google Account avatar association for Gmail, and
@@ -2227,7 +2316,8 @@
                         existing holdings.</li>
                     <li class="rel-item"><strong>Multi-Currency FX Support:</strong> Enabled seamless live FX rate
                         conversion for Warsaw (PLN), European (EUR via <code>EURPLN=X</code>), UK (GBP/GBp via
-                        <code>GBPPLN=X</code>), and US/global (USD via <code>USDPLN=X</code>) assets.</li>
+                        <code>GBPPLN=X</code>), and US/global (USD via <code>USDPLN=X</code>) assets.
+                    </li>
                 </ul>
             </article>
 
@@ -2251,7 +2341,8 @@
                 <ul class="rel-items-list">
                     <li class="rel-item"><strong>Transaction Draft Protection:</strong> Prevented background
                         <code>liveDataReady</code> events from interrupting the user while drafting or entering a
-                        transaction in the Wallets trade form or Quick Entry.</li>
+                        transaction in the Wallets trade form or Quick Entry.
+                    </li>
                     <li class="rel-item"><strong>In-Place Table Reloads:</strong> Eliminated disruptive whole-screen
                         flashes and skeleton loader wipes during refresh cycles; holdings and transaction tables now
                         update cleanly in-place.</li>
@@ -2291,7 +2382,8 @@
                         volume chips.</li>
                     <li class="rel-item"><strong>Right-Aligned Financial Metric:</strong> Set
                         <code>text-align: right</code> on the Daily PLN header and values to eliminate dead space on the
-                        right and neatly align monetary changes against the card edge.</li>
+                        right and neatly align monetary changes against the card edge.
+                    </li>
                     <li class="rel-item"><strong>Company Name Truncation:</strong> Added ellipsis overflow handling to
                         prevent unusually long company names from distorting table column dimensions on compact tablet
                         screens.</li>
@@ -2324,7 +2416,8 @@
                         configured experience zero friction with instant, direct dispatch.</li>
                     <li class="rel-item"><strong>Scoped Backend Delivery:</strong> Enhanced
                         <code>POST /monthly-wraps/email</code> with secure <code>recipientScope</code> validation ('me'
-                        vs 'all') ensuring emails are sent precisely to the intended recipients.</li>
+                        vs 'all') ensuring emails are sent precisely to the intended recipients.
+                    </li>
                 </ul>
             </article>
 
@@ -2352,11 +2445,13 @@
                         heavy backend dependencies.</li>
                     <li class="rel-item"><strong>Universal Test Runner:</strong> Added <code>./test.sh</code> supporting
                         <code>smoke</code>/<code>ui</code>, <code>full</code>, <code>browser</code>, and
-                        <code>all</code> modes, integrated directly with <code>package.json</code> scripts.</li>
+                        <code>all</code> modes, integrated directly with <code>package.json</code> scripts.
+                    </li>
                     <li class="rel-item"><strong>Strict Auth Bypass Architecture:</strong> Documented and enforced mock
                         authentication via <code>?devAuth=1</code> /
                         <code>localStorage.setItem('roastfolio.devAuth', '1')</code>, completely eliminating slow live
-                        Cognito user creation, verification emails, and password reset loops during UI testing.</li>
+                        Cognito user creation, verification emails, and password reset loops during UI testing.
+                    </li>
                 </ul>
             </article>
 
@@ -2409,7 +2504,8 @@
                 <ul class="rel-items-list">
                     <li class="rel-item"><strong>New Screen:</strong> Introduced this dedicated, standalone
                         <strong>Release Summary &amp; Changelog</strong> screen accessible across all app footers and
-                        navigation menus.</li>
+                        navigation menus.
+                    </li>
                     <li class="rel-item"><strong>Brand Overhaul:</strong> Replaced app icon assets across touchpoints
                         with the high-resolution neon green candlestick and purple "R" emblem, featuring dark squircle
                         bevel and ambient glow.</li>

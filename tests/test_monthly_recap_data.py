@@ -23,16 +23,18 @@ def snap(day, unit, value=1000):
 
 def test_journey_same_baseline_as_monthly_twr_no_interpolation():
     rows = [snap("2026-08-31", 50), snap("2026-09-01", 100),
-            snap("2026-09-03", 110, 9000), snap("2026-10-01", 120, 8000)]
+            snap("2026-09-03", 110, 9000), snap("2026-09-30", 120, 8000),
+            snap("2026-10-01", 130, 8500)]
     prices = {"2026-08-31": Decimal(80), "2026-09-01": Decimal(100),
-              "2026-09-02": Decimal(105), "2026-10-01": Decimal(110)}
+              "2026-09-02": Decimal(105), "2026-09-30": Decimal(110),
+              "2026-10-01": Decimal(120)}
     result = wraps._journey(rows, date(2026, 9, 1), date(2026, 10, 1), "SP500", prices)
     assert result["points"] == [
         {"date": "2026-08-31", "portfolio_pct": 0, "benchmark_pct": 0},
         {"date": "2026-09-01", "portfolio_pct": Decimal("100.0000"), "benchmark_pct": Decimal("25.0000")},
         {"date": "2026-09-02", "portfolio_pct": None, "benchmark_pct": Decimal("31.2500")},
         {"date": "2026-09-03", "portfolio_pct": Decimal("120.0000"), "benchmark_pct": None},
-        {"date": "2026-10-01", "portfolio_pct": Decimal("140.0000"), "benchmark_pct": Decimal("37.5000")},
+        {"date": "2026-09-30", "portfolio_pct": Decimal("140.0000"), "benchmark_pct": Decimal("37.5000")},
     ]
     performance = wraps._monthly_performance(rows, date(2026, 9, 1), date(2026, 10, 1), Decimal(7000))
     assert result["points"][-1]["portfolio_pct"] == performance["twr_pct"]
@@ -41,8 +43,8 @@ def test_journey_same_baseline_as_monthly_twr_no_interpolation():
 
 
 def test_weekend_boundaries_disclose_quote_dates_without_forward_filling_points():
-    rows = [snap("2026-08-01", 100), snap("2026-08-02", 101), snap("2026-09-01", 105)]
-    prices = {"2026-07-31": Decimal(100), "2026-08-03": Decimal(102), "2026-09-01": Decimal(110)}
+    rows = [snap("2026-08-01", 100), snap("2026-08-02", 101), snap("2026-08-31", 105)]
+    prices = {"2026-07-31": Decimal(100), "2026-08-03": Decimal(102), "2026-08-31": Decimal(110)}
     result = wraps._journey(rows, date(2026, 8, 1), date(2026, 9, 1), "SP500", prices)
     assert result["start_date"] == "2026-08-01"
     assert result["benchmark_start_price_date"] == "2026-07-31"
@@ -86,12 +88,12 @@ def test_market_month_returns_are_calendar_close_to_close_and_keep_missing(monke
         }
     monkeypatch.setattr(wraps, "_benchmark_daily", history)
     monkeypatch.setattr(wraps, "_stored_benchmark_return", lambda bid, ym: None)
-    result = wraps._market_comparison("u", [snap("2026-09-01", 100), snap("2026-10-01", 110)],
+    result = wraps._market_comparison("u", [snap("2026-09-01", 100), snap("2026-09-30", 110)],
                                      date(2026, 9, 1), date(2026, 10, 1))
     assert len(calls) == 6  # selected benchmark shared with market context
     assert [item["id"] for item in result["market_context"]] == list(wraps.MARKET_CONTEXT_IDS)
     assert [item["return_pct"] for item in result["market_context"]] == [10, 10, None, 10, 10, 10]
-    assert result["journey"]["benchmark_return_pct"] == Decimal("14.2857")
+    assert result["journey"]["benchmark_return_pct"] == Decimal("4.7619")
     assert result["market_context"][0]["currency"] == "PLN"
     assert result["market_context"][2]["currency"] == "GBP"
 

@@ -72,22 +72,16 @@ def _period_boundaries(items: list[dict], start: date, next_month: date) -> tupl
     ordered = _ordered_snapshots(items)
     start_key = start.isoformat()
     end_key = next_month.isoformat()
-    # Baseline: last snapshot in the immediately preceding month (e.g. Sep 30 close for October)
+    month_snaps = [item for item in ordered if start_key <= _snapshot_date(item) < end_key]
+    if not month_snaps:
+        return None, None
+    # Baseline: last snapshot in the immediately preceding month (e.g. Aug 31 close for September)
     prev_month_end = start - timedelta(days=1)
     prev_month_start = date(prev_month_end.year, prev_month_end.month, 1).isoformat()
     prev_snaps = [item for item in ordered if prev_month_start <= _snapshot_date(item) < start_key]
-    if prev_snaps:
-        start_snapshot = prev_snaps[-1]
-    else:
-        # Fallback: first snapshot on or after start_key (e.g. first month of account)
-        start_snapshot = next((item for item in ordered if _snapshot_date(item) >= start_key), None)
-    if not start_snapshot or _snapshot_date(start_snapshot) >= end_key:
-        return None, None
-    end_snapshot = next((item for item in ordered if _snapshot_date(item) >= end_key), None)
-    if end_snapshot is None:
-        end_snapshot = next((item for item in reversed(ordered) if _snapshot_date(item) < end_key), None)
-    if start_snapshot and end_snapshot and _snapshot_date(end_snapshot) < _snapshot_date(start_snapshot):
-        end_snapshot = None
+    start_snapshot = prev_snaps[-1] if prev_snaps else month_snaps[0]
+    # End: last snapshot within the target month (e.g. Sep 30 close for September), never next month's day 1
+    end_snapshot = month_snaps[-1]
     return start_snapshot, end_snapshot
 
 
