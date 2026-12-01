@@ -565,6 +565,10 @@ def _asset_values_at_boundaries(
             for holding in boundary_holdings[boundary_date]:
                 ticker = str(holding.get("ticker") or holding.get("holdingId") or "CASH").upper()
                 if ticker == "CASH":
+                    cash_val = _decimal(holding.get("purchaseValue"))
+                    if cash_val > ZERO:
+                        target["CASH"] += cash_val
+                        names["CASH"] = "Cash"
                     continue
                 names[ticker] = next(
                     (str(tx.get("name")) for tx in reversed(transactions) if str(tx.get("ticker") or tx.get("holdingId") or "").upper() == ticker and tx.get("name")),
@@ -584,15 +588,37 @@ def _asset_values_at_boundaries(
     return dict(start_values), dict(end_values), names
 
 
+def _build_end_allocation(end_values: dict[str, Decimal], names: dict[str, str]) -> list[dict]:
+    positive = [(ticker, _decimal(val)) for ticker, val in end_values.items() if _decimal(val) > ZERO]
+    if not positive:
+        return []
+    total = sum((val for _, val in positive), ZERO)
+    if total <= ZERO:
+        return []
+    rows = [
+        {
+            "ticker": ticker,
+            "name": "Cash" if ticker == "CASH" else str(names.get(ticker) or ticker),
+            "value_pln": _money(val),
+            "weight_pct": _pct((val / total) * Decimal("100")),
+            "is_cash": ticker == "CASH",
+        }
+        for ticker, val in positive
+    ]
+    rows.sort(key=lambda item: (item["is_cash"], -item["value_pln"], item["ticker"]))
+    return rows
+
+
 def _asset_contributions(user_id: str, ledgers: dict[str, list[dict]], start: date, next_month: date) -> dict:
     start_values, end_values, names = _asset_values_at_boundaries(
         user_id, ledgers, start.isoformat(), (next_month.fromordinal(next_month.toordinal() - 1)).isoformat()
     )
+    end_allocation = _build_end_allocation(end_values, names)
     activity: dict[str, dict[str, Decimal]] = defaultdict(lambda: {"buys": ZERO, "sells": ZERO, "dividends": ZERO})
     for transactions in ledgers.values():
         for transaction in _transactions_in_period(transactions, start, next_month):
             ticker = str(transaction.get("ticker") or transaction.get("holdingId") or "").upper()
-            if not ticker:
+            if not ticker or ticker == "CASH":
                 continue
             names[ticker] = str(transaction.get("name") or names.get(ticker) or ticker)
             transaction_type = str(transaction.get("type") or "").upper()
@@ -604,7 +630,7 @@ def _asset_contributions(user_id: str, ledgers: dict[str, list[dict]], start: da
                 activity[ticker]["dividends"] += _transaction_value(transaction)
 
     contributions = []
-    for ticker in sorted(set(start_values) | set(end_values) | set(activity)):
+    for ticker in sorted((set(start_values) | set(end_values) | set(activity)) - {"CASH"}):
         stats = activity[ticker]
         contribution = (
             end_values.get(ticker, ZERO) - start_values.get(ticker, ZERO)
@@ -624,10 +650,11 @@ def _asset_contributions(user_id: str, ledgers: dict[str, list[dict]], start: da
         })
 
     if not contributions:
-        return {"carry": None, "anchor": None}
+        return {"carry": None, "anchor": None, "end_allocation": end_allocation}
     return {
         "carry": max(contributions, key=lambda item: item["net_contribution_pln"]),
         "anchor": min(contributions, key=lambda item: item["net_contribution_pln"]),
+        "end_allocation": end_allocation,
     }
 
 

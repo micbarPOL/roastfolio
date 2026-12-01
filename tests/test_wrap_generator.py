@@ -237,6 +237,33 @@ def test_asset_contribution_selects_carry_anchor_and_trade_context(monkeypatch):
     assert result["anchor"]["ticker"] == "BBB"
     assert result["anchor"]["net_contribution_pln"] == Decimal("-20.00")
     assert result["anchor"]["context_note"] == "Pure price movement, no trades"
+    assert result["end_allocation"] == [
+        {"ticker": "AAA", "name": "Alpha", "value_pln": Decimal("150.00"), "weight_pct": Decimal("65.2174"), "is_cash": False},
+        {"ticker": "BBB", "name": "Beta", "value_pln": Decimal("80.00"), "weight_pct": Decimal("34.7826"), "is_cash": False},
+    ]
+
+
+def test_asset_contribution_includes_cash_in_end_allocation_but_excludes_from_carry_anchor(monkeypatch):
+    monkeypatch.setattr(
+        wrap_generator,
+        "_asset_values_at_boundaries",
+        lambda *_args: (
+            {"AAA": Decimal("100"), "CASH": Decimal("50")},
+            {"AAA": Decimal("120"), "CASH": Decimal("80")},
+            {"AAA": "Alpha", "CASH": "Cash"},
+        ),
+    )
+
+    result = wrap_generator._asset_contributions(
+        "user-1", {"wallet": []}, date(2026, 9, 1), date(2026, 10, 1)
+    )
+
+    assert result["carry"]["ticker"] == "AAA"
+    assert result["anchor"]["ticker"] == "AAA"
+    assert result["end_allocation"] == [
+        {"ticker": "AAA", "name": "Alpha", "value_pln": Decimal("120.00"), "weight_pct": Decimal("60.0000"), "is_cash": False},
+        {"ticker": "CASH", "name": "Cash", "value_pln": Decimal("80.00"), "weight_pct": Decimal("40.0000"), "is_cash": True},
+    ]
 
 
 def test_diary_audit_counts_activity_average_and_maturing_checkpoints(monkeypatch):
