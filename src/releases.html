@@ -866,7 +866,7 @@
                     <h1 class="rel-hero-heading" id="hero-title">Release Summary &amp; Changelog</h1>
                 </div>
                 <div class="rel-version-pill-lg">
-                    <span>v15.16.1</span>
+                    <span>v15.17.0</span>
                 </div>
             </div>
 
@@ -884,7 +884,7 @@
                 <span aria-hidden="true">·</span>
                 <div class="rel-hero-meta-item">
                     <span>Latest Milestone:</span>
-                    <strong>v15.16.1 (Monthly Wrap Month-End Boundary Fix)</strong>
+                    <strong>v15.17.0 (Monthly Recap Email Allocation Chapter)</strong>
                 </div>
                 <span aria-hidden="true">·</span>
                 <div class="rel-hero-meta-item">
@@ -943,6 +943,20 @@
 
         <!-- ── Release Timeline ──────────────────────────────── -->
         <section class="rel-timeline" id="rel-timeline-container" aria-label="Chronological Release Timeline">
+
+            <article class="rel-card" data-tier="minor" data-version="15.17.0">
+                <header class="rel-card-header">
+                    <div class="rel-card-title-wrap">
+                        <span class="rel-version-tag">v15.17.0</span>
+                        <h2 class="rel-card-title">Monthly Recap Email: Current Allocation Breakdown</h2>
+                    </div>
+                    <time class="rel-date" datetime="2026-12-01">December 1, 2026</time>
+                </header>
+                <div class="rel-card-body"><ul class="rel-list">
+                    <li><strong>Month-End Allocation Snapshot:</strong> Added <code>end_allocation</code> (per-holding PLN value, portfolio weight, and cash balance) to monthly wrap documents in <code>lambda/wrap_generator.py</code> using existing boundary valuations with zero extra price fetches.</li>
+                    <li><strong>Minimalist Stacked Bar &amp; Ranked List:</strong> Added an <strong>Allocation</strong> chapter to the monthly recap email (<code>lambda/email_service.py</code>) featuring an email-safe segmented horizontal bar, Top 8 holdings + Cash + grouped <em>Other</em> row, plaintext summary, and full <code>hideCashInNotifications</code> privacy masking.</li>
+                </ul></div>
+            </article>
 
             <article class="rel-card" data-tier="service" data-version="15.16.1">
                 <header class="rel-card-header">
