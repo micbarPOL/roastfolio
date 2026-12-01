@@ -44,18 +44,20 @@ def test_monthly_performance_isolates_cash_flow_and_uses_month_boundaries():
         rows, date(2026, 9, 1), date(2026, 10, 1), Decimal("100")
     )
 
+    # Uses Aug 31 close -> Sep 30 close, never leaking into Oct 1
     assert result == {
         "start_value_pln": Decimal("950.00"),
-        "end_value_pln": Decimal("1300.00"),
-        "twr_pct": Decimal("26.3158"),
-        "nominal_change_pln": Decimal("250.00"),
+        "end_value_pln": Decimal("1290.00"),
+        "twr_pct": Decimal("25.2632"),
+        "nominal_change_pln": Decimal("240.00"),
     }
 
 
 def test_monthly_performance_falls_back_when_no_prior_month_snapshot():
     rows = [
         _snapshot("2026-09-01", 1000, 100),
-        _snapshot("2026-10-01", 1300, 120),
+        _snapshot("2026-09-30", 1300, 120),
+        _snapshot("2026-10-01", 1400, 130),
     ]
 
     result = wrap_generator._monthly_performance(
@@ -68,6 +70,31 @@ def test_monthly_performance_falls_back_when_no_prior_month_snapshot():
         "twr_pct": Decimal("20.0000"),
         "nominal_change_pln": Decimal("200.00"),
     }
+
+
+def test_calculate_streaks_does_not_leak_next_month_day_one_into_prior_month():
+    # September is green (Aug 31 u=218.69 -> Sep 30 u=221.42), even though Oct 1 drops to 218.54.
+    # October and November are red, so November's red_streak must be 2 (not 3).
+    rows = [
+        _snapshot("2026-08-31", 1268779.67, "218.686791"),
+        _snapshot("2026-09-30", 1279494.14, "221.415332"),
+        _snapshot("2026-10-01", 1262879.51, "218.540185"),
+        _snapshot("2026-10-31", 1248032.45, "218.067281"),
+        _snapshot("2026-11-01", 1246737.61, "217.871522"),
+        _snapshot("2026-11-30", 1140552.20, "199.366169"),
+    ]
+
+    nov_perf = wrap_generator._monthly_performance(
+        rows, date(2026, 11, 1), date(2026, 12, 1), Decimal("0")
+    )
+    streaks = wrap_generator._calculate_streaks(
+        rows, 2026, 11, nov_perf["twr_pct"], Decimal("0")
+    )
+
+    assert streaks["is_red"] is True
+    assert streaks["prev_red_streak"] == 1
+    assert streaks["red_streak"] == 2
+    assert streaks["green_streak"] == 0
 
 
 def test_cash_flow_sums_deposits_minus_withdrawals():
@@ -132,9 +159,9 @@ def test_extremes_tracks_ath_drawdown_trajectory_and_daily_moves():
 def test_seasonality_compares_prior_same_calendar_months():
     rows = [
         _snapshot("2024-09-01", 1000, 100),
-        _snapshot("2024-10-01", 900, 90),
+        _snapshot("2024-09-30", 900, 90),
         _snapshot("2025-09-01", 1000, 100),
-        _snapshot("2025-10-01", 1100, 110),
+        _snapshot("2025-09-30", 1100, 110),
     ]
 
     result = wrap_generator._seasonality(rows, 2026, 9, Decimal("5"))
@@ -242,9 +269,9 @@ def test_diary_audit_counts_activity_average_and_maturing_checkpoints(monkeypatc
 
 
 def test_generate_monthly_wrap_persists_exact_single_table_keys_and_wallet_split(monkeypatch):
-    summary = [_snapshot("2026-09-01", 1000, 100), _snapshot("2026-10-01", 1200, 120)]
-    wallet_a = [_snapshot("2026-09-01", 600, 100), _snapshot("2026-10-01", 650, 130)]
-    wallet_b = [_snapshot("2026-09-01", 400, 100), _snapshot("2026-10-01", 550, 110)]
+    summary = [_snapshot("2026-09-01", 1000, 100), _snapshot("2026-09-30", 1200, 120)]
+    wallet_a = [_snapshot("2026-09-01", 600, 100), _snapshot("2026-09-30", 650, 130)]
+    wallet_b = [_snapshot("2026-09-01", 400, 100), _snapshot("2026-09-30", 550, 110)]
     monkeypatch.setattr(
         wrap_generator.portfolios,
         "list_portfolios",
@@ -289,7 +316,7 @@ def test_generate_monthly_wrap_persists_exact_single_table_keys_and_wallet_split
     assert result["overall_twr_pct"] == Decimal("20.0000")
     assert result["journey"]["points"][-1]["portfolio_pct"] == result["overall_twr_pct"]
     assert result["journey"]["benchmark_id"] == "SP500"
-    assert result["journey"]["benchmark_return_pct"] == Decimal("10.0000")
+    assert result["journey"]["benchmark_return_pct"] == Decimal("5.0000")
     assert [row["id"] for row in result["market_context"]] == list(wrap_generator.MARKET_CONTEXT_IDS)
     assert result["trading_activity"]["turnover_pln"] == 0
     assert result["overall_nominal_change_pln"] == Decimal("150.00")
@@ -322,11 +349,11 @@ def test_monthly_sweep_generates_preceding_month_only_on_day_one(monkeypatch):
 
 
 def test_primary_profit_engine_wallet_uses_algebraic_max_not_absolute(monkeypatch):
-    summary = [_snapshot("2026-09-01", 20000, 100), _snapshot("2026-10-01", 7070, 35.35)]
+    summary = [_snapshot("2026-09-01", 20000, 100), _snapshot("2026-09-30", 7070, 35.35)]
     # Wallet A: start 15000, end 2068 -> nominal loss = -12932 PLN
-    wallet_a = [_snapshot("2026-09-01", 15000, 100), _snapshot("2026-10-01", 2068, 13.78)]
+    wallet_a = [_snapshot("2026-09-01", 15000, 100), _snapshot("2026-09-30", 2068, 13.78)]
     # Wallet B: start 5000, end 5002 -> nominal gain = +2 PLN
-    wallet_b = [_snapshot("2026-09-01", 5000, 100), _snapshot("2026-10-01", 5002, 100.04)]
+    wallet_b = [_snapshot("2026-09-01", 5000, 100), _snapshot("2026-09-30", 5002, 100.04)]
 
     monkeypatch.setattr(
         wrap_generator.portfolios,
