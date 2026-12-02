@@ -866,7 +866,7 @@
                     <h1 class="rel-hero-heading" id="hero-title">Release Summary &amp; Changelog</h1>
                 </div>
                 <div class="rel-version-pill-lg">
-                    <span>v15.17.0</span>
+                    <span>v15.17.1</span>
                 </div>
             </div>
 
@@ -884,12 +884,12 @@
                 <span aria-hidden="true">·</span>
                 <div class="rel-hero-meta-item">
                     <span>Latest Milestone:</span>
-                    <strong>v15.17.0 (Monthly Recap Email Allocation Chapter)</strong>
+                    <strong>v15.17.1 (Snapshot EUR/CHF FX Consistency Fix)</strong>
                 </div>
                 <span aria-hidden="true">·</span>
                 <div class="rel-hero-meta-item">
                     <span>Released:</span>
-                    <strong id="rel-latest-date">December 1, 2026</strong>
+                    <strong id="rel-latest-date">December 2, 2026</strong>
                 </div>
                 <span aria-hidden="true">·</span>
                 <div class="rel-hero-meta-item">
@@ -943,6 +943,19 @@
 
         <!-- ── Release Timeline ──────────────────────────────── -->
         <section class="rel-timeline" id="rel-timeline-container" aria-label="Chronological Release Timeline">
+
+            <article class="rel-card" data-tier="service" data-version="15.17.1">
+                <header class="rel-card-header">
+                    <div class="rel-card-title-wrap">
+                        <span class="rel-version-tag">v15.17.1</span>
+                        <h2 class="rel-card-title">Snapshots: Consistent EUR/CHF FX Conversion for European Tickers</h2>
+                    </div>
+                    <time class="rel-date" datetime="2026-12-02">December 2, 2026</time>
+                </header>
+                <div class="rel-card-body"><ul class="rel-list">
+                    <li><strong>Aligned Nightly Snapshots with Live Valuation:</strong> Updated <code>_market_currency_for_asset</code> in <code>lambda/snapshots.py</code> so unambiguous EUR (<code>.DE</code>, <code>.PA</code>, <code>.AS</code>, <code>.MI</code>, <code>.MC</code>, <code>.SG</code>) and CHF (<code>.SW</code>) listings always convert to PLN using their exchange quote currency even when the wallet ledger currency is <code>PLN</code>, eliminating large jumps between history snapshots and the live dashboard.</li>
+                </ul></div>
+            </article>
 
             <article class="rel-card" data-tier="minor" data-version="15.17.0">
                 <header class="rel-card-header">
