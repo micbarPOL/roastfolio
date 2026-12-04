@@ -27,6 +27,7 @@
         })();
     </script>
     <link rel="stylesheet" href="styles/main.css?v=20260625b">
+    <link rel="stylesheet" href="styles/achievements.css?v=15.18.0">
     <!-- Data pipeline (needed by xp-engine.js for real XP/badge calculation) -->
     <script src="scripts/api-throttle.js?v=20261015a"></script>
     <script src="scripts/config.js" onerror="window.__CONFIG__={}"></script>
@@ -36,8 +37,30 @@
     <script src="scripts/live-data.js?v=20260514b"></script>
 </head>
 <body class="ach-root" data-gramm="false" data-gram="false" data-gramm_editor="false" data-enable-grammarly="false" spellcheck="false">
+        <div class="ach-app-layout">
+            <aside class="ach-sidebar" aria-label="Application navigation">
+                <a href="index.html?tab=dashboard" class="ach-brand"><span>roastfolio</span><i>.</i></a>
+                <div class="ach-user-card" data-field="user-card"><span class="ach-avatar" aria-hidden="true">R</span><div><strong id="ach-username">—</strong><small>Account</small></div></div>
+                <nav class="ach-primary-nav" aria-label="Primary navigation">
+                    <a data-field="nav-dashboard" href="index.html?tab=dashboard">Dashboard</a>
+                    <a data-field="nav-wallets" href="index.html?tab=wallets">Wallets</a>
+                    <a data-field="nav-portfolio" href="index.html?tab=portfolio">Portfolio</a>
+                    <a data-field="nav-history" href="index.html?tab=history">History</a>
+                    <a data-field="nav-statistics" href="index.html?tab=statistics">Statistics</a>
+                    <a data-field="nav-retirement" href="index.html?tab=retirement">Retirement</a>
+                    <a data-field="nav-transactions" href="index.html?tab=transactions">Transactions</a>
+                    <a data-field="nav-analysis" href="index.html?tab=analysis">Analysis</a>
+                    <a data-field="nav-diary" href="index.html?tab=diary">Coping Diary</a>
+                    <a data-field="nav-guide" href="guide.html">User Guide</a>
+                    <a class="is-active" aria-current="page" href="achievements.html">Achievements</a>
+                </nav>
+                <button id="ach-theme-toggle" class="ach-theme-toggle" type="button" data-field="theme-switch" aria-pressed="false">Light theme</button>
+                <div class="ach-footer-brand" data-field="brand-footer">Powered by TOMINEX · <span class="num">v15.18.0</span></div>
+            </aside>
+            <div class="ach-page">
 
-    <div class="ach-page">
+                <div class="ach-market-meta"><span data-field="market-commentary">Markets update as new data arrives.</span><span id="ach-live-data-status" data-field="live-data-status" role="status">Waiting for market data</span></div>
+                <div class="ach-market-ticker" id="ach-market-carousel" aria-label="Major indices" hidden><div class="ach-market-ticker-track"></div></div>
 
         <!-- ── Sticky header ──────────────────────────────── -->
         <header class="ach-header">
@@ -143,6 +166,7 @@
 
         </main>
     </div><!-- /.ach-page -->
+    </div><!-- /.ach-app-layout -->
 
     <!-- ── Badge detail bottom sheet ─────────────────────── -->
     <div class="ach-detail-overlay" id="ach-detail-overlay" aria-hidden="true">

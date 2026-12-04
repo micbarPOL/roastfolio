@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-mockup="retirement">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>roastfolio | Retirement planning</title>
+  <link rel="stylesheet" href="../tokens-v9.css">
+  <link rel="stylesheet" href="retirement.css">
+  <script src="retirement.js" defer></script>
+</head>
+<body>
+  <div class="app-frame">
+    <aside class="sidebar" aria-label="Application navigation">
+      <a class="brand-wordmark wordmark" data-field="brand-wordmark" href="#">roastfolio</a>
+      <div class="user" data-field="user-card"><span class="avatar">M</span><span>Michal<br><small>Advanced</small></span></div>
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <a data-field="nav-dashboard" href="#">Dashboard</a><a data-field="nav-wallets" href="#">Wallets</a>
+        <a data-field="nav-portfolio" href="#">Portfolio</a><a data-field="nav-history" href="#">History</a>
+        <a data-field="nav-statistics" href="#">Statistics</a><a class="active" data-field="nav-retirement" href="#">Retirement</a>
+        <a data-field="nav-transactions" href="#">Transactions</a><a data-field="nav-analysis" href="#">Analysis</a>
+        <a data-field="nav-diary" href="#">Coping Diary</a><a data-field="nav-guide" href="#">User Guide</a>
+      </nav>
+      <button class="theme-button" data-field="theme-switch" type="button">Dark / Light</button>
+      <div class="footer-brand" data-field="brand-footer">Powered by TOMINEX · <span class="num">v15.14.7</span></div>
+    </aside>
+    <main class="screen">
+      <div hidden class="card-cl-overlay"><div class="cl-loader"><div class="cl-candles"><div class="cl-candle cl-bull"><span class="cl-body"></span></div></div></div></div>
+      <div class="market-meta"><span class="market-line" data-field="market-commentary">Markets update as new data arrives.</span><span class="live-status" data-field="live-data-status"><i></i>Sample data</span></div>
+      <div class="ticker" aria-label="Market indices">
+        <span data-field="index-WIG">WIG <b class="num">158,420</b> <i class="num">+0.4%</i></span><span data-field="index-WIG20">WIG20 <b class="num">2,910</b> <i class="num">+0.2%</i></span>
+        <span data-field="index-SP500">S&amp;P 500 <b class="num">6,430</b> <i class="num">−0.1%</i></span><span data-field="index-NASDAQ">NASDAQ <b class="num">21,830</b> <i class="num">+0.3%</i></span>
+        <span data-field="index-DAX">DAX <b class="num">24,190</b> <i class="num">+0.2%</i></span><span data-field="index-MSCI_WORLD">MSCI World <b class="num">4,880</b> <i class="num">+0.1%</i></span>
+      </div>
+      <header class="page-head" data-field="retirement-screen-heading"><div><div class="overline">PLAN WITH RANGE, NOT CERTAINTY</div><h1>Retirement</h1><p>See what today's portfolio and future contributions could support.</p></div><div class="head-actions"><span class="sample-tag">Illustrative sample</span><button class="quiet" id="retirement-create-btn" type="button" data-field="retirement-create-btn">+ New plan</button></div></header>
+      <section class="empty-state-card" data-field="retirement-empty-state" hidden><span class="empty-state-icon" aria-hidden="true">R</span><strong class="empty-state-title">No plan yet</strong><p class="empty-state-desc">Create a scenario to compare future contribution and retirement assumptions.</p><button type="button" class="empty-state-btn" data-field="retirement-create-empty">Create a plan</button></section>
+      <section class="plan-switch" data-field="retirement-plan-list" aria-label="Saved plans">
+        <button type="button" class="plan-chip selected" data-plan="balanced"><span>BASE CASE</span><strong>Balanced plan</strong><small>Saved <span class="num">Nov 06</span></small></button>
+        <button type="button" class="plan-chip" data-plan="catchup"><span>SCENARIO</span><strong>Catch-up at <span class="num">50</span></strong><small>Preview only</small></button>
+        <button type="button" class="plan-chip" data-plan="early"><span>SCENARIO</span><strong>Retire at <span class="num">60</span></strong><small>Preview only</small></button>
+        <button type="button" class="plan-add">Create scenario</button>
+      </section>
+      <section class="hero" data-field="retirement-hero">
+        <div class="hero-copy"><span class="eyebrow">PROJECTED AT RETIREMENT · PLN</span><strong id="hero-total" class="num">2,140,000</strong><p id="retirement-plan-title">Balanced plan <span class="status-pill" id="retirement-plan-status">Ready</span></p><p id="retirement-years-left" class="muted"><span class="num">23</span> years until retirement · Age <span class="num">65</span></p></div>
+        <div class="hero-confidence"><div class="ring"><strong id="hero-confidence" class="num">84%</strong><span>chance of lasting<br>to target age</span></div><p id="retirement-warning-banner" class="warning" data-field="retirement-warning" hidden><strong id="retirement-warning-title">Review assumptions</strong><span id="retirement-warning-copy"></span></p><div class="hero-actions" data-field="retirement-plan-actions"><button type="button" class="quiet" id="retirement-rerun-btn">Preview changes</button><button type="button" class="primary" id="retirement-save-btn">Save plan</button><button type="button" class="text-action" id="retirement-delete-btn">Delete</button></div></div>
+      </section>
+      <div class="workspace">
+        <div class="main-column">
+          <section class="projection" data-field="retirement-forecast-chart">
+            <header class="section-head"><div><h2>Portfolio path</h2><p>Past value and a range of possible outcomes</p></div><span class="chart-badge" id="retirement-chart-badge">Live preview</span></header>
+              <div class="range-row" id="retirement-range-btns" data-field="retirement-chart-ranges"><button type="button" class="range active" data-range="ALL">All</button><button type="button" class="range" data-range="10Y"><span class="num">10Y</span></button><button type="button" class="range" data-range="5Y"><span class="num">5Y</span></button><button type="button" class="range" data-range="3Y"><span class="num">3Y</span></button><button type="button" class="range" data-range="1Y"><span class="num">1Y</span></button><span class="transition-label">Retirement <b id="retirement-transition-date" class="num">2049</b></span></div>
+            <div class="chart"><canvas id="retirement-chart" aria-label="Illustrative retirement projection with actual portfolio value and forecast range"></canvas></div>
+            <div class="chart-legend"><span><i class="actual"></i>Actual portfolio</span><span><i class="median"></i>Projection</span><span><i class="range-band"></i>Possible range</span><span><i class="retire-mark"></i>Retirement begins</span></div>
+              <div class="chart-tools" data-field="retirement-chart-controls"><label>Y scale <select id="retirement-chart-scale-mode"><option>Linear</option><option>Logarithmic</option></select></label><label>Y zoom <input id="retirement-chart-y-zoom" type="range" min="25" max="100" value="100"><output id="retirement-chart-y-zoom-value" class="num">100%</output></label><label id="retirement-chart-y-pan-row">Y scroll <input id="retirement-chart-y-pan" type="range" min="0" max="100" value="0"><output id="retirement-chart-y-pan-value" class="num">0%</output></label><button type="button" class="text-action" id="retirement-chart-fit-all-btn">Fit all</button><button type="button" class="text-action" id="retirement-chart-focus-lower-btn">Focus actuals</button><button type="button" class="text-action" id="retirement-chart-log-btn">Use log scale</button></div>
+            <div class="chart-note" id="retirement-chart-scale-helper" data-field="retirement-chart-notes">Projection is illustrative, not guaranteed. The range reflects the selected simulation assumptions.</div>
+          </section>
+          <section class="outcomes" data-field="retirement-outcome-summary">
+            <header class="section-head"><div><h2>What this plan says</h2><p>Values shown in today's PLN</p></div></header>
+            <div class="outcome-grid"><div><span>Current portfolio</span><strong id="retirement-summary-current" class="num">482,600 PLN</strong></div><div><span>At retirement</span><strong id="retirement-summary-transition" class="num">2,140,000 PLN</strong></div><div><span>At target age</span><strong id="retirement-summary-final" class="num">1,260,000 PLN</strong></div><div><span>Income duration</span><strong id="retirement-summary-duration" class="num">23.6 years</strong></div><div><span>Monthly spending</span><strong id="retirement-summary-spending" class="num">8,000 PLN</strong></div><div><span>Simulation success</span><strong id="retirement-summary-monte-carlo" class="num">84%</strong></div><div><span>Lasts to target age</span><strong id="retirement-summary-lasts">Likely</strong></div><div><span>History coverage</span><strong id="retirement-summary-history" class="num">5 years</strong></div></div>
+          </section>
+        </div>
+        <aside class="assumptions">
+          <section class="assumption-section"><header class="section-head"><div><h2>Plan assumptions</h2><p>Change one input; preview the effect.</p></div></header>
+            <form id="retirement-form">
+              <fieldset data-field="retirement-core-assumptions"><legend>Core inputs</legend>
+                <label>Plan name<input id="retirement-plan-name" value="Balanced plan"></label>
+                <div class="two"><label>Date of birth<input id="retirement-birth-date" type="date" value="1984-05-12"></label><label>Investing since<input id="retirement-started-date" type="date" value="2016-01-01"></label></div>
+                <div class="two"><label>Retirement age<input id="retirement-retirement-age" type="number" value="65" step="0.1"></label><label>Monthly investment<input id="retirement-monthly-investment" type="number" value="2200"></label></div>
+                <div class="two"><label>Growth before retirement<input id="retirement-working-return" type="number" value="6.5" step="0.1"><small>% annually</small></label><label>Growth after retirement<input id="retirement-retired-return" type="number" value="4.0" step="0.1"><small>% annually</small></label></div>
+                <label>Monthly retirement spending<input id="retirement-monthly-spending" type="number" value="8000"></label>
+              </fieldset>
+              <fieldset data-field="retirement-target-age"><legend>Longevity target</legend><label>Target age<input id="retirement-target-age-display" value="88.6 years" disabled></label></fieldset>
+              <details data-field="retirement-advanced-assumptions"><summary>Advanced assumptions</summary><div class="advanced-fields">
+                <label>Starting amount<input id="retirement-initial-investment" type="number" value="482600"></label>
+                <div class="two"><label>Spending growth<input id="retirement-inflation-rate" type="number" value="2.5" step="0.1"></label><label>Annual fee drag<input id="retirement-annual-fee-rate" type="number" value="0.35" step="0.01"></label></div>
+                <label class="check"><input id="retirement-monte-carlo-enabled" type="checkbox" checked>Run confidence simulation</label>
+                <label>Confidence samples<input id="retirement-monte-carlo-runs" type="number" value="500" min="50" max="1000" step="50"></label>
+                <div class="two"><label>Working volatility<input id="retirement-working-volatility" type="number" value="14" step="0.1"></label><label>Retired volatility<input id="retirement-retired-volatility" type="number" value="10" step="0.1"></label></div>
+              </div></details>
+              <details data-field="retirement-scenario-assumptions"><summary>Income, events and phases</summary><div class="advanced-fields"><label>Income streams (JSON)<textarea id="retirement-income-streams">[{"label":"Pension","startAge":65,"monthly":3600}]</textarea></label><label>One-time events (JSON)<textarea id="retirement-one-time-events">[{"label":"Home renovation","age":68,"amount":-120000}]</textarea></label><label>Spending phases (JSON)<textarea id="retirement-spending-phases">[{"label":"Early retirement","startAge":65,"monthly":9000}]</textarea></label><label>Return phases (JSON)<textarea class="num" id="retirement-return-phases">[{"label":"De-risking","startAge":58,"annualReturn":5.5}]</textarea></label><label>Notes<textarea id="retirement-notes">Review monthly spending assumptions.</textarea></label></div></details>
+              <output class="save-status" id="retirement-plan-status-copy" data-field="retirement-plan-save-status" aria-live="polite">Sample plan · Changes not saved</output>
+            </form>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
