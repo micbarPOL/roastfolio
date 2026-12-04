@@ -1,0 +1,63 @@
+#tab-retirement .retirement-screen {
+    display: grid;
+    box-sizing: border-box;
+    grid-template-columns: minmax(0, 1.55fr) minmax(290px, .85fr);
+    grid-template-areas: "hero hero" "warning warning" "chart config" "summary config";
+    align-items: start;
+    gap: 28px 36px;
+    width: 100%;
+    max-width: 1320px;
+    margin-inline: auto;
+    padding: 18px 24px 40px;
+}
+
+#tab-retirement .retirement-hero-card { grid-area: hero; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "copy meta" "actions actions" "plans plans"; gap: 18px 24px; padding: 20px 0 22px; background: none; border: 0; border-bottom: 1px solid var(--border-subtle); border-radius: 0; box-shadow: none; }
+#tab-retirement .retirement-hero-copy { grid-area: copy; align-content: start; }
+#tab-retirement .retirement-hero-copy .mgmt-section-title { font-size: 13px; }
+#tab-retirement .retirement-hero-subtitle { max-width: 720px; margin: 0; font-size: 13px; color: var(--text-secondary); }
+#tab-retirement .retirement-projection-hero { display: grid; justify-items: start; gap: 5px; margin-top: 8px; }
+#tab-retirement .retirement-projection-hero > span, #tab-retirement .retirement-confidence-hero > span { color: var(--text-secondary); font-size: 10px; font-weight: 650; letter-spacing: .04em; }
+#tab-retirement .retirement-projection-hero strong { color: var(--color-success); font-size: clamp(30px, 3.2vw, 46px); font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.05; }
+#tab-retirement .retirement-projection-hero small, #tab-retirement .retirement-confidence-hero small { color: var(--text-secondary); font-size: 11px; }
+#tab-retirement .retirement-hero-meta { grid-area: meta; justify-content: flex-end; align-content: start; }
+#tab-retirement .retirement-confidence-hero { display: grid; justify-items: center; gap: 4px; min-width: 92px; padding: 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
+#tab-retirement .retirement-confidence-hero strong { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#tab-retirement .retirement-action-bar { grid-area: actions; display: flex; flex-wrap: wrap; gap: 8px; }
+#tab-retirement .retirement-plan-strip-wrap { grid-area: plans; min-width: 0; }
+#tab-retirement .retirement-plan-list { display: flex; overflow-x: auto; gap: 8px; }
+#tab-retirement .retirement-plan-chip { min-width: 185px; width: 185px; padding: 11px 12px; background: transparent; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
+#tab-retirement .retirement-plan-chip.is-active { border-color: var(--accent-primary); background: var(--bg-surface-1); box-shadow: inset 2px 0 var(--accent-primary); }
+#tab-retirement .retirement-warning-banner { grid-area: warning; margin: 0; border-radius: var(--radius-sm); }
+#tab-retirement .retirement-chart-panel { grid-area: chart; min-width: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
+#tab-retirement .retirement-card-head { margin-bottom: 12px; }
+#tab-retirement .retirement-chart-wrapper { height: 360px; padding: 8px 0; background: none; border-radius: 0; }
+#tab-retirement .retirement-chart-controls { gap: 8px 12px; }
+#tab-retirement .retirement-chart-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 14px 0; border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); }
+#tab-retirement .retirement-mini-stat { min-width: 0; padding: 0; background: none; border: 0; border-radius: 0; }
+#tab-retirement .retirement-layout { display: contents; }
+#tab-retirement .retirement-summary-panel { grid-area: summary; min-width: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
+#tab-retirement .retirement-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 18px; border-top: 1px solid var(--border-subtle); }
+#tab-retirement .retirement-stat-card { padding: 13px 0; background: none !important; border: 0; border-bottom: 1px solid var(--border-subtle); border-radius: 0; box-shadow: none; }
+#tab-retirement .retirement-config-panel { grid-area: config; position: sticky; top: 16px; min-width: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; }
+#tab-retirement .retirement-config-intro { color: var(--text-secondary); font-size: 12px; }
+#tab-retirement .retirement-form-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+#tab-retirement .retirement-input-card { padding: 0 0 10px; background: none; border: 0; border-bottom: 1px solid var(--border-subtle); border-radius: 0; }
+#tab-retirement .retirement-input-card .mgmt-input { min-height: 40px; }
+#tab-retirement .retirement-advanced-details { margin-top: 12px; border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); border-radius: 0; }
+#tab-retirement .retirement-advanced-details summary { min-height: 44px; font-size: 12px; }
+#tab-retirement .retirement-advanced-grid { grid-template-columns: minmax(0, 1fr); }
+#tab-retirement .retirement-plan-status-copy { display: block; min-height: 24px; padding-top: 10px; color: var(--text-secondary); font-size: 11px; }
+@media (max-width: 1000px) {
+    #tab-retirement .retirement-screen { grid-template-columns: minmax(0, 1fr); grid-template-areas: "hero" "warning" "chart" "summary" "config"; gap: 24px; }
+    #tab-retirement .retirement-config-panel { position: static; }
+    #tab-retirement .retirement-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+    #tab-retirement .retirement-screen { gap: 20px; padding: 12px 16px 32px; }
+    #tab-retirement .retirement-hero-card { grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "meta" "actions" "plans"; gap: 12px; }
+    #tab-retirement .retirement-hero-meta { justify-content: flex-start; }
+    #tab-retirement .retirement-action-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #tab-retirement .retirement-chart-wrapper { height: 280px; }
+    #tab-retirement .retirement-chart-meta { grid-template-columns: minmax(0, 1fr); }
+    #tab-retirement .retirement-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

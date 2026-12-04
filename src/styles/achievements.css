@@ -1,0 +1,73 @@
+.ach-sidebar, .ach-page, .ach-detail-sheet { box-sizing: border-box; }
+.ach-header > .live-data-status { display: none; }
+body.ach-root { min-height: 100vh; min-height: 100dvh; background: var(--bg-canvas); color: var(--text-primary); }
+.ach-app-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
+.ach-sidebar { position: sticky; top: 0; display: flex; flex-direction: column; width: 220px; height: 100vh; height: 100dvh; padding: 22px 14px; border-right: 1px solid var(--border-subtle); background: var(--bg-surface-1); }
+.ach-brand { color: var(--text-primary); font-size: 19px; font-weight: 750; text-decoration: none; }
+.ach-brand i { color: var(--color-success); font-style: normal; }
+.ach-user-card { display: flex; align-items: center; gap: 10px; min-height: 52px; margin: 24px 0 18px; font-size: 12px; }
+.ach-avatar { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--bg-surface-3); color: var(--accent-primary); }
+.ach-user-card strong, .ach-user-card small { display: block; }
+.ach-user-card small { margin-top: 3px; color: var(--text-secondary); font-size: 10px; }
+.ach-primary-nav { display: grid; gap: 3px; min-width: 0; }
+.ach-primary-nav a { display: flex; align-items: center; min-height: 38px; padding: 7px 10px; border-radius: var(--radius-sm); color: var(--text-secondary); font-size: 12px; text-decoration: none; }
+.ach-primary-nav a:hover { color: var(--text-primary); background: var(--bg-surface-2); }
+.ach-primary-nav a.is-active { color: var(--text-primary); background: var(--bg-surface-2); box-shadow: inset 2px 0 var(--accent-primary); }
+.ach-theme-toggle { min-height: 40px; margin-top: 18px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); font: inherit; font-size: 11px; cursor: pointer; touch-action: manipulation; }
+.ach-footer-brand { margin-top: auto; padding-top: 22px; color: var(--text-muted); font-size: 9px; }
+.ach-page { width: min(1320px, 100%); min-width: 0; max-width: none; min-height: 100vh; margin: 0 auto; padding: 12px 32px 48px; position: relative; }
+.ach-market-meta { display: flex; justify-content: space-between; gap: 12px; min-height: 26px; color: var(--text-secondary); font-size: 11px; }
+.ach-live-status { white-space: nowrap; }
+.ach-market-ticker { overflow: hidden; min-height: 30px; border-bottom: 1px solid var(--border-subtle); }
+.ach-market-ticker[hidden] { display: none; }
+.ach-market-ticker-track { display: flex; flex-wrap: wrap; gap: 9px 20px; min-height: 30px; align-items: center; }
+.ach-market-ticker-item { display: inline-flex; gap: 6px; white-space: nowrap; color: var(--text-secondary); font-size: 10px; font-variant-numeric: tabular-nums; }
+.ach-market-ticker-item strong { color: var(--text-primary); font-weight: 550; }
+.ach-market-ticker-item.is-up span { color: var(--color-success); }
+.ach-market-ticker-item.is-down span { color: var(--color-danger); }
+.ach-header { position: static; display: flex; align-items: center; gap: 12px; margin: 0; padding: 22px 0 16px; border: 0; border-bottom: 1px solid var(--border-subtle); background: none; backdrop-filter: none; }
+.ach-header-title { flex: 1; color: var(--text-primary); font-size: 24px; font-weight: 650; letter-spacing: 0; }
+.ach-back-btn { width: 40px; height: 40px; border-radius: var(--radius-sm); color: var(--text-secondary); }
+.ach-level-pill { padding: 6px 9px; border-radius: var(--radius-sm); background: var(--bg-surface-2); border-color: var(--border-strong); color: var(--accent-primary); }
+.ach-xp-card { margin: 0; padding: 18px 0; border: 0; border-bottom: 1px solid var(--border-subtle); border-radius: 0; background: none; animation: none; }
+.ach-xp-level-name { color: var(--text-primary); font-size: 18px; font-weight: 600; }
+.ach-xp-number { color: var(--text-primary); font-size: 25px; font-weight: 600; }
+.ach-xp-track, .ach-xp-fill { height: 5px; border-radius: 0; }
+.ach-xp-track { background: var(--bg-surface-3); }
+.ach-xp-fill { background: var(--accent-primary); box-shadow: none; }
+.ach-xp-level-current { color: var(--accent-primary); }
+.ach-main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(245px, .75fr); grid-template-areas: "streaks streaks" "milestones monthly" "journey monthly" "best monthly" "fire monthly" "badges badges"; align-items: start; gap: 0 32px; padding: 0 0 40px; }
+.ach-main > .ach-section:nth-child(1) { grid-area: streaks; }
+.ach-main > .ach-section:nth-child(2) { grid-area: milestones; }
+.ach-main > .ach-section:nth-child(3) { grid-area: journey; }
+.ach-main > .ach-section:nth-child(4) { grid-area: best; }
+.ach-main > .ach-section:nth-child(5) { grid-area: fire; }
+.ach-main > .ach-section:nth-child(6) { grid-area: badges; }
+.ach-main > .ach-section:nth-child(7) { grid-area: monthly; }
+.ach-section { min-width: 0; padding: 22px 0; border: 0; border-radius: 0; background: none; }
+.ach-section-label { padding: 0; color: var(--text-secondary); font-size: 10px; letter-spacing: .04em; }
+.ach-section-hdr { display: flex; justify-content: space-between; gap: 12px; padding: 0 0 10px; }
+.ach-mh-summary { color: var(--text-secondary); font-size: 10px; }
+.ach-streaks-scroll { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; overflow: visible; padding: 12px 0 0; }
+.ach-streak-card { min-width: 0; padding: 12px 0; border: 0; border-top: 2px solid var(--border-strong); border-radius: 0; background: none; }
+.ach-streak-card:hover { background: none; border-color: var(--accent-primary); }
+.ach-streak-card.is-broken { opacity: .58; }
+.ach-milestone-next { margin: 0 0 14px; padding: 0 0 15px; border: 0; border-bottom: 1px solid var(--border-subtle); border-radius: 0; background: none; }
+.ach-mh-list { display: grid; grid-template-columns: minmax(0, 1fr); }
+.ach-mh-item { padding: 8px 0; }
+.ach-mh-connector { background: var(--border-subtle); }
+.ach-mh-roast { max-width: none; color: var(--text-secondary); }
+.ach-badges-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.ach-badge { min-width: 0; border-radius: var(--radius-sm); background: var(--bg-surface-1); box-shadow: none; }
+.ach-badge.is-locked { background: transparent; }
+.ach-filter-row { border-radius: var(--radius-sm); background: var(--bg-surface-2); }
+.ach-monthly-card { padding: 0; border: 0; border-top: 2px solid var(--accent-primary); border-radius: 0; background: none; box-shadow: none; }
+.ach-monthly-head { padding: 16px 0; border-bottom: 1px solid var(--border-subtle); }
+.ach-monthly-stats { gap: 0; }
+.ach-monthly-stat { padding: 12px 0; border: 0; border-bottom: 1px solid var(--border-subtle); border-radius: 0; background: none; }
+.ach-detail-sheet { width: min(520px, calc(100% - 32px)); max-width: 520px; border-radius: var(--radius-md) var(--radius-md) 0 0; }
+.ach-detail-backdrop { background: var(--bg-glass); }
+.ach-detail-body { max-height: 82dvh; overflow-y: auto; }
+@media (max-width: 1100px) { .ach-app-layout { grid-template-columns: 190px minmax(0, 1fr); }.ach-sidebar { width: 190px; }.ach-page { padding-inline: 22px; }.ach-main { grid-template-columns: minmax(0, 1fr) 230px; gap: 0 20px; }.ach-streaks-scroll { grid-template-columns: repeat(2, minmax(0, 1fr)); }.ach-badges-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .ach-app-layout { display: block; }.ach-sidebar { position: static; width: 100%; height: auto; padding: 12px 16px; border-right: 0; border-bottom: 1px solid var(--border-subtle); }.ach-user-card, .ach-theme-toggle, .ach-footer-brand { display: none; }.ach-primary-nav { display: flex; overflow-x: auto; gap: 4px; margin-top: 9px; padding-bottom: 2px; }.ach-primary-nav a { flex: 0 0 auto; min-height: 36px; white-space: nowrap; }.ach-page { width: 100%; padding: 8px 16px 32px; }.ach-market-meta { font-size: 10px; }.ach-header { padding: 15px 0 12px; }.ach-header-title { font-size: 20px; }.ach-main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "streaks" "milestones" "journey" "best" "fire" "monthly" "badges"; }.ach-streaks-scroll { grid-template-columns: repeat(2, minmax(0, 1fr)); }.ach-badges-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }.ach-monthly-card { margin-top: 0; }.ach-detail-sheet { width: 100%; max-width: none; max-height: 92dvh; } }
+@media (prefers-reduced-motion: reduce) { .ach-root *, .ach-root *::before, .ach-root *::after { animation: none !important; scroll-behavior: auto !important; transition: none !important; } }

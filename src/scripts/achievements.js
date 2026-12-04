@@ -920,10 +920,58 @@
         renderMonthly();
     }
 
+    function renderAppShell() {
+        var username = document.getElementById('ach-username');
+        if (username && window.AuthGuard && typeof window.AuthGuard.getUsername === 'function') {
+            username.textContent = window.AuthGuard.getUsername() || 'Account';
+        }
+
+        var status = document.getElementById('ach-live-data-status');
+        var ticker = document.getElementById('ach-market-carousel');
+        var track = ticker && ticker.querySelector('.ach-market-ticker-track');
+        var items = Array.isArray(window.MARKET_CAROUSEL) ? window.MARKET_CAROUSEL : [];
+        if (track) {
+            track.replaceChildren();
+            items.forEach(function (item) {
+                var dailyPct = Number(item && item.dailyPct);
+                if (!item || !Number.isFinite(dailyPct)) return;
+                var row = document.createElement('span');
+                row.className = 'ach-market-ticker-item ' + (dailyPct >= 0 ? 'is-up' : 'is-down');
+                var fieldId = String(item.id || '').toUpperCase().replace(/[^A-Z0-9_]/g, '_');
+                if (fieldId) row.dataset.field = 'index-' + fieldId;
+                var label = document.createElement('span');
+                label.textContent = item.name || item.id || 'Index';
+                var value = document.createElement('strong');
+                value.textContent = dailyPct >= 0 ? '+' + dailyPct.toFixed(2) + '%' : dailyPct.toFixed(2) + '%';
+                row.append(label, value);
+                track.appendChild(row);
+            });
+        }
+        if (ticker) ticker.hidden = !items.length;
+        if (status) status.textContent = window.PORTFOLIO_UPDATED_AT ? 'Portfolio data loaded' : 'Waiting for portfolio data';
+    }
+
+    function bindAppShell() {
+        var themeButton = document.getElementById('ach-theme-toggle');
+        if (themeButton) themeButton.addEventListener('click', function () {
+            var nextTheme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+            document.documentElement.dataset.theme = nextTheme;
+            document.documentElement.style.colorScheme = nextTheme;
+            themeButton.setAttribute('aria-pressed', String(nextTheme === 'light'));
+            themeButton.textContent = nextTheme === 'light' ? 'Dark theme' : 'Light theme';
+            try { localStorage.setItem('roastfolio-theme', nextTheme); } catch (_) {}
+            window.dispatchEvent(new CustomEvent('roastfolio:themechange', { detail: { theme: nextTheme } }));
+        });
+        renderAppShell();
+    }
+
     function init() {
         renderAll();
         bindInteractions();
+        bindAppShell();
     }
+
+    document.addEventListener('liveDataReady', renderAppShell);
 
     // Re-render whenever XPEngine finishes a computation
     window.addEventListener('xpEngineReady', function() {

@@ -787,6 +787,8 @@ Check syntax: `dom: <css selector>` (at least one match in the mockup), `count: 
 | D-055 | active | Owner approved Shared axis and contextual effects on 2026-11-05 under D-008. Daily Verdict occupies the main column beside Today's Movers from the first dashboard row, with the same width as the visible portfolio-versus-benchmark return chart. Accounts begin beside that chart in the row below. The separate benchmark price chart is collapsed by default and renders on demand. The hero orders daily percentage return, PLN return, a shared benchmark axis, spread, full roast and total value. Both-negative outperformance uses amber, both-positive underperformance stays neutral, and opposite-sign results get the strongest accents. A 0.05% neutral zone suppresses effects. Effects last 1.8 seconds and replay every 30 seconds only while visible; they respect reduced motion and never move data markers. Production preserves API calculations and roast reactions. | `@daily-verdict-shared-axis dom: .hero #dash-daily-return` |
 
 | D-056 | active | Owner approved the daily-return share poster on 2026-11-17 under D-008. The Daily Verdict share action opens an accessible preview with post 4:5 and story 9:16 formats, optional PLN amount, large daily return, and the actual delayed intraday portfolio-versus-benchmark curves. PNG creation stays local; native file sharing supports installed social apps and WhatsApp where available, with download fallback. Preserve opening gaps, missing chart segments, quote timestamps, constant-FX disclosure and previous-close baseline. Freeze the data at preview open, identify older sessions, and never invent chart data. | `@daily-return-share dom: #poster` |
+| D-057 | active | Owner approved the Retirement redesign on 2026-12-04 under D-008. Implement the responsive presentation in `src/index.html` and `src/styles/retirement.css`, preserving the existing simulation, saved plans, validations, API behavior and financial calculations. Keep portfolio return, benchmark spread, baselines and units explicit. | `@retirement dom: [data-field="retirement-screen-heading"]` |
+| D-058 | active | Owner approved the Achievements redesign on 2026-12-04 under D-008. Implement the responsive shared shell in `src/achievements.html` and `src/styles/achievements.css`; preserve the existing XP engine, streaks, milestones, filters, monthly recap and badge detail behavior. | `@achievements dom: [data-field="achievements-heading"]` |
 
 ## 10. Consistency Contract
 
@@ -1276,3 +1278,47 @@ by Section 3.
 | `diary-composer` | Accessible new ticker/topic sheet and note creation; `diary-compose`, `diary-compose-backdrop`, `diary-new-ticker`, `diary-new-text` |
 | `diary-mobile-back` | Return from Focus Sheet to the ledger on phones; `diary-detail-back`, `data-mobile-detail` |
 | `diary-loading` | Existing loading behavior while records resolve |
+
+## Appendix I. Screen Registry: Retirement
+
+Approved mockup: `design/mockups/retirement.html` (2026-12-04, D-008, active D-057). Implemented in `src/index.html` and `src/styles/retirement.css`; the existing Retirement renderer and calculation engine remain authoritative. Preserves saved plans, validation and API behavior. The shared Shell and Market ticker fields from Appendix A also apply.
+
+| Field | Shows / existing source mapping |
+| :--- | :--- |
+| `retirement-screen-heading` | Screen title, explanation and sample disclosure |
+| `retirement-plan-list` | Saved plans and selectable scenario previews; `retirement-plan-list` |
+| `retirement-create-btn` | New plan action |
+| `retirement-plan-actions` | Preview, save and delete current plan |
+| `retirement-warning` | Validation and projection warning state |
+| `retirement-hero` | Projected amount, plan status, time to retirement and success probability |
+| `retirement-forecast-chart` | Historical actuals, median projection, confidence range and retirement transition marker |
+| `retirement-chart-ranges` | All, 10Y, 5Y, 3Y and 1Y chart ranges |
+| `retirement-chart-controls` | Linear/log scale, Y zoom, Y pan, fit-all and focus-actuals actions |
+| `retirement-chart-notes` | Projection and Monte Carlo interpretation notes |
+| `retirement-outcome-summary` | Current, transition and final value; duration; spending; Monte Carlo confidence; target-age result and history coverage |
+| `retirement-core-assumptions` | Plan name, birth date, investing start, retirement age, monthly investment, pre/post-retirement growth and monthly spending |
+| `retirement-target-age` | Longevity target age |
+| `retirement-advanced-assumptions` | Initial amount, spending growth, fees, Monte Carlo toggle/sample count and volatility inputs |
+| `retirement-scenario-assumptions` | Income streams, one-time events, spending phases, return phases and notes |
+| `retirement-plan-save-status` | Save/preview feedback without persistence in the mockup |
+| `retirement-empty-state` | No saved plan state and create-plan action |
+| `retirement-create-empty` | Entry point to create the first scenario |
+
+## Appendix J. Screen Registry: Achievements
+
+Approved mockup: `design/mockups/achievements.html` (2026-12-04, D-008, active D-058). Implemented in `src/achievements.html`, `src/styles/achievements.css` and the existing `src/scripts/achievements.js`. Production continues to use its existing XP, streak, milestone, badge, filter, monthly recap and detail-sheet behavior; the mockup remains deterministic and local-only. The shared Shell and Market ticker fields from Appendix A also apply.
+
+| Field | Shows / existing source mapping |
+| :--- | :--- |
+| `achievements-heading` | Screen title, explanatory copy and current level |
+| `achievements-xp-progress` | Current XP, level, next level, progress and threshold |
+| `achievements-xp-breakdown` | XP by contributions, milestones, goals and check-ins |
+| `achievements-streaks` | Contribution, check-in, withdrawal-free and goal streaks with current/best/next values |
+| `achievements-milestone-timelines` | Investment, portfolio, goal, monthly-best and resilience milestones |
+| `achievements-badge-filters` | All, unlocked and in-progress filters with counts |
+| `achievements-badge-grid` | Unlocked and locked badges, tier and progress |
+| `achievements-badges` | Badge collection section and unlocked count |
+| `achievements-monthly-recap` | Active streak summary, new badges, XP and monthly commentary |
+| `achievements-detail-sheet` | Badge or streak description, tier, unlock/progress state and next requirement |
+| `achievements-celebration` | Existing badge-unlock celebration surface |
+| `achievements-empty-state` | First-achievement recovery state |
