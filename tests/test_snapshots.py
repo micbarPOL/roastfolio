@@ -185,8 +185,10 @@ class SnapshotTests(unittest.TestCase):
         self.assertEqual(result["portfolioValue"], Decimal("900.00"))
         self.assertEqual(result["dailyReturn"], Decimal("4.6512"))
 
-    def test_market_currency_prefers_explicit_currency_over_suffix_heuristic(self):
-        self.assertEqual(snapshots._market_currency_for_asset("IB1T.DE", "PLN"), "PLN")
+    def test_market_currency_uses_exchange_currency_for_eur_chf_and_explicit_for_ambiguous(self):
+        self.assertEqual(snapshots._market_currency_for_asset("IB1T.DE", "PLN"), "EUR")
+        self.assertEqual(snapshots._market_currency_for_asset("BITC.SW", "PLN"), "CHF")
+        self.assertEqual(snapshots._market_currency_for_asset("CSPX.L", "USD"), "USD")
         self.assertEqual(snapshots._market_currency_for_asset("AAPL", "USD"), "USD")
         self.assertEqual(snapshots._market_currency_for_asset("DAX.DE", None), "EUR")
 

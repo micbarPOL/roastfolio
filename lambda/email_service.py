@@ -1117,6 +1117,170 @@ def _render_trading_activity(trading_activity: dict | None, hide_cash: bool) -> 
 
 
 # ---------------------------------------------------------------------------
+# Current allocation (Option 1: stacked bar + compact ranked list)
+# ---------------------------------------------------------------------------
+
+_ALLOCATION_COLORS = (
+    "#38bdf8",
+    "#a78bfa",
+    "#4ade80",
+    "#fbbf24",
+    "#f472b6",
+    "#2dd4bf",
+    "#fb923c",
+    "#818cf8",
+)
+_ALLOCATION_CASH_COLOR = "#94a3b8"
+_ALLOCATION_OTHER_COLOR = "#475569"
+_ALLOCATION_TOP_N = 8
+
+
+def _render_allocation(
+    allocation: list[dict] | None,
+    hide_cash: bool = False,
+) -> tuple[str, str]:
+    """Render minimalist stacked allocation bar + compact ranked holding list."""
+    if not allocation or not isinstance(allocation, list):
+        return "", ""
+
+    import html as _html
+
+    parsed: list[dict[str, Any]] = []
+    for row in allocation:
+        if not isinstance(row, dict):
+            continue
+        try:
+            val = float(row.get("value_pln") or 0)
+        except (ValueError, TypeError):
+            continue
+        if val <= 0:
+            continue
+        ticker = str(row.get("ticker") or "").upper()
+        is_cash = bool(row.get("is_cash")) or ticker == "CASH"
+        display_name = "Cash" if is_cash else _resolve_holding_display_name(row.get("name"), ticker, max_length=20)
+        parsed.append({
+            "name": display_name or ticker or "Holding",
+            "value_pln": val,
+            "is_cash": is_cash,
+        })
+
+    if not parsed:
+        return "", ""
+
+    total_val = sum(item["value_pln"] for item in parsed)
+    if total_val <= 0:
+        return "", ""
+
+    invested = sorted(
+        (item for item in parsed if not item["is_cash"]),
+        key=lambda x: (-x["value_pln"], x["name"]),
+    )
+    cash_total = sum(item["value_pln"] for item in parsed if item["is_cash"])
+
+    display_rows: list[dict[str, Any]] = []
+    for idx, item in enumerate(invested[:_ALLOCATION_TOP_N]):
+        display_rows.append({
+            "name": item["name"],
+            "value_pln": item["value_pln"],
+            "weight_pct": (item["value_pln"] / total_val) * 100.0,
+            "color": _ALLOCATION_COLORS[idx % len(_ALLOCATION_COLORS)],
+            "is_cash": False,
+        })
+
+    if cash_total > 0:
+        display_rows.append({
+            "name": "Cash",
+            "value_pln": cash_total,
+            "weight_pct": (cash_total / total_val) * 100.0,
+            "color": _ALLOCATION_CASH_COLOR,
+            "is_cash": True,
+        })
+
+    rest = invested[_ALLOCATION_TOP_N:]
+    if rest:
+        other_val = sum(item["value_pln"] for item in rest)
+        display_rows.append({
+            "name": f"Other ({len(rest)})",
+            "value_pln": other_val,
+            "weight_pct": (other_val / total_val) * 100.0,
+            "color": _ALLOCATION_OTHER_COLOR,
+            "is_cash": False,
+        })
+
+    # Narrative sentence
+    top_k = min(3, len(invested))
+    total_str = _fmt_money(total_val, show_sign=False)
+    if top_k >= 2:
+        top_k_pct = sum(item["value_pln"] for item in invested[:top_k]) / total_val * 100.0
+        if hide_cash:
+            narrative = f"Your top {top_k} holdings account for {top_k_pct:.0f}% of the portfolio."
+        else:
+            narrative = f"Your top {top_k} holdings account for {top_k_pct:.0f}% of your {total_str} portfolio."
+    else:
+        if hide_cash:
+            narrative = "Here\u2019s how your portfolio is currently allocated."
+        else:
+            narrative = f"Your {total_str} portfolio allocation at month-end."
+
+    # Email-safe stacked horizontal bar using <table>
+    bar_cells = []
+    for item in display_rows:
+        w = max(item["weight_pct"], 0.5)
+        bar_cells.append(
+            f'<td width="{w:.2f}%" height="10" bgcolor="{item["color"]}" '
+            f'style="width:{w:.2f}%;height:10px;background-color:{item["color"]};font-size:0;line-height:0;">&nbsp;</td>'
+        )
+    stacked_bar_html = (
+        '<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" '
+        'style="border-collapse:separate;border-spacing:2px 0;margin-bottom:16px;background-color:#0b1024;border-radius:999px;overflow:hidden;">'
+        '<tr>' + "".join(bar_cells) + '</tr></table>'
+    )
+
+    # Compact ranked list
+    table_rows = []
+    text_lines = ["ALLOCATION:"]
+    for idx, item in enumerate(display_rows):
+        border_style = "border-top:1px solid #152038;" if idx > 0 else ""
+        name_color = "#94a3b8" if item["is_cash"] else "#f1f5f9"
+        safe_name = _html.escape(item["name"], quote=False)
+        val_str = "---" if hide_cash else _fmt_money(item["value_pln"], show_sign=False)
+        pct_str = f"{item['weight_pct']:.1f}%"
+        table_rows.append(
+            f'<tr style="{border_style}">'
+            f'<td style="padding:10px 14px;font-size:13px;font-weight:600;color:{name_color};white-space:nowrap;">'
+            f'<span style="display:inline-block;width:8px;height:8px;border-radius:999px;background-color:{item["color"]};margin-right:8px;vertical-align:middle;"></span>'
+            f'{safe_name}</td>'
+            f'<td align="right" style="padding:10px 14px;font-size:13px;color:#cbd5e1;white-space:nowrap;">{val_str}</td>'
+            f'<td align="right" style="padding:10px 14px;font-size:13px;font-weight:700;color:#94a3b8;width:58px;white-space:nowrap;">{pct_str}</td>'
+            '</tr>'
+        )
+        text_lines.append(f"  - {item['name']}: {val_str} ({pct_str})")
+
+    list_card_html = (
+        '<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" '
+        'bgcolor="#0b1024" style="background-color:#0b1024;border:1px solid #1a2540;border-radius:10px;overflow:hidden;border-collapse:collapse;">'
+        + "".join(table_rows)
+        + '</table>'
+    )
+
+    chapter_hdr = _chapter_header(
+        "ALLOCATION",
+        "Where your money sits.",
+        narrative,
+    )
+
+    html_block = (
+        "\n    <!-- Chapter 7: Allocation -->\n    <tr>\n      <td bgcolor=\"#07091A\" style=\"padding: 40px 32px 36px; background-color: #07091A;\">"
+        + chapter_hdr
+        + stacked_bar_html
+        + list_card_html
+        + "\n      </td>\n    </tr>"
+    )
+
+    return html_block, "\n".join(text_lines)
+
+
+# ---------------------------------------------------------------------------
 # Main render function
 # ---------------------------------------------------------------------------
 
@@ -1268,6 +1432,7 @@ def render_monthly_recap_email(
         wrap_document, period_title, portfolio_twr_pct=twr_val if overall_twr is not None else None
     )
     trading_html, trading_text = _render_trading_activity(wrap_document.get("trading_activity"), hide_cash)
+    allocation_html, allocation_text = _render_allocation(wrap_document.get("end_allocation"), hide_cash)
 
     # Plain text
     if hide_cash:
@@ -1308,6 +1473,8 @@ def render_monthly_recap_email(
         text_lines.extend([market_context_text, ""])
     if trading_text:
         text_lines.extend([trading_text, ""])
+    if allocation_text:
+        text_lines.extend([allocation_text, ""])
     text_lines.extend([
         f"View your interactive audit & shareable card: {app_url}",
         "",
@@ -1414,6 +1581,7 @@ def render_monthly_recap_email(
         + (sep + leader_anchor_html if leader_anchor_html else "")
         + sep + market_context_html
         + (sep + trading_html if trading_html else "")
+        + (sep + allocation_html if allocation_html else "")
         # CTA
         + '\n    <!-- CTA -->\n'
         '    <tr><td bgcolor="#07091A" style="padding:0;background-color:#07091A;"><div style="height:1px;background-color:#1a2540;"></div></td></tr>\n'

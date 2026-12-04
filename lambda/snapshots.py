@@ -598,14 +598,18 @@ def _market_currency_for_asset(ticker: str | None, currency: str | None = "PLN")
         return portfolios._MARKET_CURRENCY_BY_TICKER[t]
     if t.endswith(".WA"):
         return "PLN"
+    # Unambiguous single-currency European exchanges: never let a PLN wallet
+    # settlement currency suppress FX conversion for EUR/CHF-quoted listings.
+    if any(t.endswith(sfx) for sfx in (".DE", ".PA", ".AS", ".MI", ".MC", ".SG")):
+        return "EUR"
+    if t.endswith(".SW"):
+        return "CHF"
 
-    # Guardrail: for non-.WA assets prefer the explicit ledger currency over
-    # broad ticker suffix heuristics (prevents accidental double FX conversion).
+    # For multi-currency exchanges (e.g. .L ETFs quoted in USD or GBP) or
+    # unsuffixed tickers, prefer the explicit ledger currency when provided.
     if explicit_currency:
         return explicit_currency
 
-    if any(t.endswith(sfx) for sfx in (".DE", ".PA", ".AS", ".MI", ".MC")):
-        return "EUR"
     if t.endswith(".L"):
         return "GBP"
     return "PLN"

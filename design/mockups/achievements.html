@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-mockup="achievements">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>roastfolio | Achievements</title>
+  <link rel="stylesheet" href="../tokens-v9.css">
+  <link rel="stylesheet" href="achievements.css">
+  <script src="achievements.js" defer></script>
+</head>
+<body>
+  <div class="app-frame">
+    <aside class="sidebar" aria-label="Application navigation">
+      <a class="brand-wordmark wordmark" data-field="brand-wordmark" href="#">roastfolio</a>
+      <div class="user" data-field="user-card"><span class="avatar">M</span><span>Michal<br><small>Advanced</small></span></div>
+      <nav class="primary-nav" aria-label="Primary navigation">
+        <a data-field="nav-dashboard" href="#">Dashboard</a><a data-field="nav-wallets" href="#">Wallets</a>
+        <a data-field="nav-portfolio" href="#">Portfolio</a><a data-field="nav-history" href="#">History</a>
+        <a data-field="nav-statistics" href="#">Statistics</a><a data-field="nav-retirement" href="#">Retirement</a>
+        <a data-field="nav-transactions" href="#">Transactions</a><a data-field="nav-analysis" href="#">Analysis</a>
+        <a data-field="nav-diary" href="#">Coping Diary</a><a data-field="nav-guide" href="#">User Guide</a>
+      </nav>
+      <button class="theme-button" data-field="theme-switch" type="button">Dark / Light</button>
+      <div class="footer-brand" data-field="brand-footer">Powered by TOMINEX · <span class="num">v15.14.7</span></div>
+    </aside>
+    <main class="screen">
+      <div hidden class="card-cl-overlay"><div class="cl-loader"><div class="cl-candles"><div class="cl-candle cl-bull"><span class="cl-body"></span></div></div></div></div>
+      <div class="market-meta"><span class="market-line" data-field="market-commentary">Markets update as new data arrives.</span><span class="live-status" data-field="live-data-status"><i></i>Sample data</span></div>
+      <div class="ticker" aria-label="Market indices">
+        <span data-field="index-WIG">WIG <b class="num">158,420</b> <i class="num">+0.4%</i></span><span data-field="index-WIG20">WIG20 <b class="num">2,910</b> <i class="num">+0.2%</i></span>
+        <span data-field="index-SP500">S&amp;P 500 <b class="num">6,430</b> <i class="num">−0.1%</i></span><span data-field="index-NASDAQ">NASDAQ <b class="num">21,830</b> <i class="num">+0.3%</i></span>
+        <span data-field="index-DAX">DAX <b class="num">24,190</b> <i class="num">+0.2%</i></span><span data-field="index-MSCI_WORLD">MSCI World <b class="num">4,880</b> <i class="num">+0.1%</i></span>
+      </div>
+      <header class="page-head" data-field="achievements-heading">
+        <div><div class="overline">CONSISTENCY, NOT BRILLIANCE</div><h1>Achievements</h1><p>Habits, milestones and the occasional badge for not pressing sell.</p></div>
+        <div class="head-status"><span class="sample-tag">Illustrative sample</span><span class="level-pill">CONTRIBUTOR IV</span></div>
+      </header>
+      <section class="xp-row" data-field="achievements-xp-progress" aria-label="Experience progress">
+        <div class="xp-summary"><div><span class="eyebrow">CURRENT LEVEL</span><h2>Contributor IV</h2><p><span class="num">720</span> XP to Operator</p></div><div class="xp-total"><strong class="num">2,480</strong><span>XP</span><button type="button" class="text-action" id="xp-open">View XP sources</button></div></div>
+        <div class="xp-track" role="progressbar" aria-label="Progress to Operator" aria-valuenow="78" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+        <div class="xp-ends"><span>Contributor IV</span><strong class="num">78%</strong><span>Operator</span></div>
+      </section>
+      <section class="streak-section" data-field="achievements-streaks">
+        <header class="section-head"><div><h2>Keep the habit</h2><p>Current run and personal best</p></div><span class="section-note">4 active streaks</span></header>
+        <div class="streaks">
+          <button type="button" class="streak" data-name="Deposit streak" data-value="7 months" data-detail="You made a contribution in seven consecutive months." data-next="Next milestone: 12 months"><span class="streak-kind"><i class="streak-dot green"></i>CONTRIBUTIONS</span><strong><span class="num">7</span> <small>months</small></strong><span>Best: <span class="num">11</span> months</span><span class="next">Next: <span class="num">12</span> months</span></button>
+          <button type="button" class="streak" data-name="Check-in streak" data-value="34 days" data-detail="You checked your portfolio on 34 trading days." data-next="Next milestone: 90 trading days"><span class="streak-kind"><i class="streak-dot blue"></i>CHECK-INS</span><strong><span class="num">34</span> <small>days</small></strong><span>Best: <span class="num">52</span> days</span><span class="next">Next: <span class="num">90</span> days</span></button>
+          <button type="button" class="streak" data-name="Withdrawal-free" data-value="14 months" data-detail="No withdrawals have been recorded for fourteen months." data-next="Next milestone: 36 months"><span class="streak-kind"><i class="streak-dot amber"></i>WITHDRAWALS</span><strong><span class="num">14</span> <small>months</small></strong><span>Best: <span class="num">14</span> months</span><span class="next">Next: <span class="num">36</span> months</span></button>
+          <button type="button" class="streak" data-name="Goal streak" data-value="4 months" data-detail="Your monthly goal was reached four months in a row." data-next="Next milestone: 12 months"><span class="streak-kind"><i class="streak-dot purple"></i>GOALS</span><strong><span class="num">4</span> <small>months</small></strong><span>Best: <span class="num">4</span> months</span><span class="next">Next: <span class="num">12</span> months</span></button>
+        </div>
+      </section>
+      <div class="progress-grid" data-field="achievements-milestone-timelines">
+        <section class="timeline-section"><header class="section-head"><div><h2>Milestones</h2><p>Longer arcs, not daily noise</p></div><span class="section-note">12 reached</span></header>
+          <ol class="timeline">
+            <li class="done"><span class="marker"></span><div><span class="timeline-date">NOV 2026</span><strong>Portfolio crossed <span class="num">500,000 PLN</span></strong><p>A valuation threshold, not a promise.</p></div><b>Reached</b></li>
+            <li class="done"><span class="marker"></span><div><span class="timeline-date">OCT 2026</span><strong>Best monthly return</strong><p><span class="num">+4.2%</span> · no victory lap required.</p></div><b>Reached</b></li>
+            <li><span class="marker"></span><div><span class="timeline-date">NEXT</span><strong><span class="num">12</span>-month contribution streak</strong><p><span class="num">7</span> of <span class="num">12</span> qualifying months</p><div class="mini-track"><span class="progress-58"></span></div></div><b class="num">58%</b></li>
+            <li><span class="marker"></span><div><span class="timeline-date">NEXT</span><strong><span class="num">1,000,000 PLN</span> portfolio value</strong><p>Current value · <span class="num">526,480 PLN</span></p><div class="mini-track"><span class="progress-53"></span></div></div><b class="num">53%</b></li>
+          </ol>
+          <div class="journey-row"><div><span class="eyebrow">INVESTING JOURNEY</span><strong>Started Mar <span class="num">2019</span></strong><span><span class="num">7</span> years · <span class="num">86</span> contributions</span></div><div><span class="eyebrow">MONTHLY BEST</span><strong>October <span class="num">2026</span> · <span class="num">+4.2%</span></strong><span>Best recorded month</span></div><div><span class="eyebrow">RESILIENCE</span><strong>Stayed invested</strong><span>Through a <span class="num">10%+</span> drawdown</span></div></div>
+        </section>
+        <aside class="monthly" data-field="achievements-monthly-recap"><span class="eyebrow">MONTH IN REVIEW</span><h2>October</h2><p>Contribution streak: seven months. Don't ruin it in November.</p><div class="monthly-stats"><div><span>Active streaks</span><strong class="num">4</strong></div><div><span>New badges</span><strong class="num">1</strong></div><div><span>XP earned</span><strong class="num">180</strong></div></div><button type="button" class="text-action">View monthly recap</button></aside>
+      </div>
+      <section class="badge-section" data-field="achievements-badges">
+        <header class="section-head"><div><h2>Badge collection</h2><p>Unlocked marks and progress toward the next ones</p></div><span class="section-note"><strong id="badge-count" class="num">3 / 9</strong> unlocked</span></header>
+        <div class="filters" role="group" aria-label="Filter badges" data-field="achievements-badge-filters"><button type="button" class="active" data-filter="all" aria-pressed="true">All <span class="num">9</span></button><button type="button" data-filter="unlocked" aria-pressed="false">Unlocked <span class="num">3</span></button><button type="button" data-filter="locked" aria-pressed="false">In progress <span class="num">6</span></button></div>
+        <div class="badges" id="badge-grid" data-field="achievements-badge-grid"></div>
+      </section>
+      <section class="empty-state-card" data-field="achievements-empty-state" hidden><span class="empty-state-icon" aria-hidden="true">A</span><strong class="empty-state-title">Your first achievement is ahead</strong><p class="empty-state-desc">Make a contribution or set a goal to start building your progress history.</p><button type="button" class="empty-state-btn">View dashboard</button></section>
+      <dialog class="detail-dialog" id="achievement-detail" data-field="achievements-detail-sheet"><button class="dialog-close" type="button" aria-label="Close detail">×</button><span class="eyebrow" id="detail-kicker">BADGE DETAIL</span><h2 id="detail-title">Reliable</h2><p id="detail-copy">3-month contribution streak.</p><div class="detail-progress"><span id="detail-progress"></span></div><p id="detail-status">Unlocked Apr 2024</p></dialog>
+      <dialog class="detail-dialog xp-dialog" id="xp-detail" data-field="achievements-xp-breakdown"><button class="dialog-close" type="button" aria-label="Close XP breakdown">×</button><span class="eyebrow">XP SOURCES</span><h2><span class="num">2,480 XP</span></h2><div class="xp-source"><span>Consistent contributions</span><b class="num">+960 XP</b></div><div class="xp-source"><span>Portfolio milestones</span><b class="num">+720 XP</b></div><div class="xp-source"><span>Monthly goals</span><b class="num">+520 XP</b></div><div class="xp-source"><span>Check-ins and learning</span><b class="num">+280 XP</b></div></dialog>
+      <canvas class="celebrate" data-field="achievements-celebration" aria-hidden="true"></canvas>
+    </main>
+  </div>
+</body>
+</html>

@@ -461,4 +461,42 @@ def test_resolve_holding_display_name_and_suffix_trimming():
         assert actual == expected, f"Failed for name={raw_name!r}, ticker={ticker!r}: got {actual!r}, expected {expected!r}"
 
 
+def test_render_monthly_recap_email_allocation_stacked_bar_other_and_privacy():
+    profile = {"userId": "user-1", "email": "test@example.com"}
+    allocation = [
+        {"ticker": f"H{i}.WA", "name": f"Holding {i}", "value_pln": 100000 - i * 8000, "is_cash": False}
+        for i in range(10)
+    ] + [{"ticker": "CASH", "name": "Cash", "value_pln": 25000, "is_cash": True}]
+    wrap = {"period": "2026-11", "end_allocation": allocation}
+
+    # Normal mode: Top 8 + Cash + Other (2)
+    _, text_body, html_body = email_service.render_monthly_recap_email(profile, wrap, hide_cash=False)
+    assert "ALLOCATION" in html_body
+    assert "Where your money sits." in html_body
+    assert "Holding 0" in html_body
+    assert "Holding 7" in html_body
+    assert "Holding 8" not in html_body
+    assert "Other (2)" in html_body
+    assert "Cash" in html_body
+    assert "100\u00a0000 PLN" in html_body
+    assert "25\u00a0000 PLN" in html_body
+    assert "ALLOCATION:" in text_body
+    assert "Other (2)" in text_body
+
+    # Privacy mode: PLN amounts masked, percentages kept
+    _, text_priv, html_priv = email_service.render_monthly_recap_email(profile, wrap, hide_cash=True)
+    assert "ALLOCATION" in html_priv
+    assert "100\u00a0000 PLN" not in html_priv
+    assert "25\u00a0000 PLN" not in html_priv
+    assert "100\u00a0000 PLN" not in text_priv
+    assert "---" in html_priv
+    assert "Other (2): ---" in text_priv
+
+    # Empty allocation: chapter gracefully omitted
+    _, text_empty, html_empty = email_service.render_monthly_recap_email(profile, {"period": "2026-11"})
+    assert "Where your money sits." not in html_empty
+    assert "ALLOCATION:" not in text_empty
+
+
+
 
