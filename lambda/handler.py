@@ -2824,7 +2824,15 @@ def monthly_wraps_handler(event: dict) -> dict:
         item = None
         from datetime import datetime, timezone
         current_date = datetime.now(timezone.utc)
-        if period == current_date.strftime("%Y-%m"):
+        is_current_month = period == current_date.strftime("%Y-%m")
+        refresh_flag = str(_query_value(event, "refresh", "") or "").strip().lower() in ("1", "true", "yes")
+
+        if not (is_current_month and refresh_flag):
+            item = table.get_item(Key={"PK": partition_key, "SK": f"WRAP#MONTH#{period}"}).get("Item")
+            if item and is_current_month:
+                item["is_live"] = True
+
+        if is_current_month and (refresh_flag or not item):
             try:
                 live_val_str = str(_query_value(event, "live_value", "") or "").strip()
                 live_value = None
@@ -2836,15 +2844,15 @@ def monthly_wraps_handler(event: dict) -> dict:
                 import snapshots
                 snapshots.generate_user_snapshots(user_id, current_date.strftime("%Y-%m-%d"), overwrite=True, live_value=live_value)
                 import wrap_generator
-                item = wrap_generator.generate_monthly_wrap(user_id, current_date.year, current_date.month, live_value=live_value)
-                if item:
-                    item["is_live"] = True
+                refreshed = wrap_generator.generate_monthly_wrap(
+                    user_id, current_date.year, current_date.month, live_value=live_value, is_email=False
+                )
+                if refreshed:
+                    refreshed["is_live"] = True
+                    item = refreshed
             except Exception as exc:
                 print(f"Error generating live wrap: {exc}")
 
-        if not item:
-            item = table.get_item(Key={"PK": partition_key, "SK": f"WRAP#MONTH#{period}"}).get("Item")
-            
         if not item:
             return _resp(404, {"error": "Monthly audit not found", "period": period})
         return _resp(200, {"item": item})

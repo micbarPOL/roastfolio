@@ -198,6 +198,9 @@ class SnapshotTests(unittest.TestCase):
 
     def test_scheduler_handler_reports_results(self):
         with patch.object(snapshots.db, "list_users", return_value=[{"userId": "u1"}, {"userId": "u2"}]), \
+             patch.object(snapshots, "backfill_missing_xirr"), \
+             patch.object(snapshots, "_refresh_benchmark_monthly_returns", return_value={"ok": True}), \
+             patch.object(snapshots, "_refresh_mtd_monthly_wrap", side_effect=[True, False]) as mtd_mock, \
              patch.object(snapshots, "generate_user_snapshots", side_effect=[
                  {"userId": "u1", "created": 3, "skipped": 0},
                  {"userId": "u2", "created": 2, "skipped": 1},
@@ -206,6 +209,9 @@ class SnapshotTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(result["processedUsers"], 2)
         self.assertEqual(result["snapshotDate"], "2026-05-11")
+        self.assertEqual(mtd_mock.call_count, 2)
+        self.assertTrue(result["results"][0]["mtdWrapRefreshed"])
+        self.assertFalse(result["results"][1]["mtdWrapRefreshed"])
 
     def test_generate_user_snapshots_persists_benchmark_and_summary_ath(self):
         with patch.object(snapshots.db, "get_user", return_value={"settings": {"benchmark": "SP500"}}), \

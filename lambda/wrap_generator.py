@@ -788,6 +788,7 @@ def generate_monthly_wrap(user_id: str, year: int, month: int, *, benchmark_id: 
         existing_today = next((s for s in summary_snapshots if _snapshot_date(s) == today_str), None)
         if existing_today:
             existing_today["portfolioValue"] = live_value
+            existing_today.pop("unitPrice", None)
         else:
             latest_inv = summary_snapshots[-1].get("investmentValue", ZERO) if summary_snapshots else ZERO
             summary_snapshots.append({
@@ -825,6 +826,7 @@ def generate_monthly_wrap(user_id: str, year: int, month: int, *, benchmark_id: 
         user_id, monthly_commentary.MonthStats(**streaks), is_email=is_email
     )
 
+    is_current_month = period_key == datetime.now(timezone.utc).strftime("%Y-%m")
     document = {
         "PK": f"USER#{user_id}",
         "SK": f"WRAP#MONTH#{period_key}",
@@ -832,6 +834,7 @@ def generate_monthly_wrap(user_id: str, year: int, month: int, *, benchmark_id: 
         "period": period_key,
         "year": int(year),
         "month": int(month),
+        "is_live": is_current_month,
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "commentary": commentary,
         "cash_flow_pln": total_cash_flow,
