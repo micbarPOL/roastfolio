@@ -873,6 +873,18 @@ def _refresh_benchmark_monthly_returns(snapshot_date: str) -> dict:
     return {"month": month, "results": results}
 
 
+def _refresh_mtd_monthly_wrap(user_id: str, snapshot_date: str) -> bool:
+    """Refresh the month-to-date wrap document after a daily snapshot (never sends email)."""
+    try:
+        snap_dt = date.fromisoformat(snapshot_date[:10])
+        import wrap_generator
+        wrap_generator.generate_monthly_wrap(user_id, snap_dt.year, snap_dt.month, is_email=False)
+        return True
+    except Exception as exc:
+        print(f"[snapshots] MTD wrap refresh failed for {user_id} ({snapshot_date}): {exc}")
+        return False
+
+
 def handler(event, _context):
     event = event or {}
     snapshot_date = _normalize_snapshot_date(event.get("snapshotDate"))
@@ -888,7 +900,9 @@ def handler(event, _context):
             continue
         try:
             backfill_missing_xirr(user_id)
-            results.append(generate_user_snapshots(user_id, snapshot_date=snapshot_date, overwrite=overwrite))
+            snap_res = generate_user_snapshots(user_id, snapshot_date=snapshot_date, overwrite=overwrite)
+            snap_res["mtdWrapRefreshed"] = _refresh_mtd_monthly_wrap(user_id, snapshot_date)
+            results.append(snap_res)
         except Exception as exc:
             failures.append({"userId": user_id, "error": str(exc)})
 
