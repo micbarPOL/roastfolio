@@ -866,7 +866,7 @@
                     <h1 class="rel-hero-heading" id="hero-title">Release Summary &amp; Changelog</h1>
                 </div>
                 <div class="rel-version-pill-lg">
-                    <span>v15.18.0</span>
+                    <span>v15.19.0</span>
                 </div>
             </div>
 
@@ -884,12 +884,12 @@
                 <span aria-hidden="true">·</span>
                 <div class="rel-hero-meta-item">
                     <span>Latest Milestone:</span>
-                    <strong>v15.18.0 (Retirement &amp; Achievements Responsive Redesign)</strong>
+                    <strong>v15.19.0 (Live MTD Daily Auto-Refresh &amp; Refresh Now Button)</strong>
                 </div>
                 <span aria-hidden="true">·</span>
                 <div class="rel-hero-meta-item">
                     <span>Released:</span>
-                    <strong id="rel-latest-date">December 4, 2026</strong>
+                    <strong id="rel-latest-date">December 9, 2026</strong>
                 </div>
                 <span aria-hidden="true">·</span>
                 <div class="rel-hero-meta-item">
@@ -943,6 +943,20 @@
 
         <!-- ── Release Timeline ──────────────────────────────── -->
         <section class="rel-timeline" id="rel-timeline-container" aria-label="Chronological Release Timeline">
+
+            <article class="rel-card" data-tier="minor" data-version="15.19.0">
+                <header class="rel-card-header">
+                    <div class="rel-card-title-wrap">
+                        <span class="rel-version-tag">v15.19.0</span>
+                        <h2 class="rel-card-title">Live MTD Summary: Daily Auto-Refresh &amp; Refresh Now Button</h2>
+                    </div>
+                    <time class="rel-date" datetime="2026-12-09">December 9, 2026</time>
+                </header>
+                <div class="rel-card-body"><ul class="rel-list">
+                    <li><strong>Automatic Daily MTD Refresh:</strong> The daily snapshot Lambda (<code>lambda/snapshots.py</code>) now automatically refreshes each user&apos;s current-month wrap document (<code>is_email=False</code>) right after calculating daily snapshots so opening the Live MTD report loads instantly from DynamoDB.</li>
+                    <li><strong>Refresh Now Button (Today&apos;s Return):</strong> Added a <strong>Refresh now</strong> button to the Live MTD report header (<code>monthly-audit.js</code>) wired to <code>GET /monthly-wraps?period=YYYY-MM&amp;refresh=1&amp;live_value=...</code> to snapshot today&apos;s live return and update TWR, nominal change, journey chart, and calendar heatmap on demand.</li>
+                </ul></div>
+            </article>
 
             <article class="rel-card" data-tier="minor" data-version="15.18.0">
                 <header class="rel-card-header">

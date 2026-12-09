@@ -94,3 +94,74 @@ def test_monthly_wrap_api_authenticates_via_bearer_header_when_authorizer_absent
     assert response["statusCode"] == 200
     assert table.keys == [{"PK": "USER#prod-user-123", "SK": "WRAP#MONTH#2026-08"}]
 
+
+def test_monthly_wrap_api_serves_stored_mtd_without_recomputing_unless_refresh():
+    from datetime import datetime, timezone
+    current_ym = datetime.now(timezone.utc).strftime("%Y-%m")
+    stored = {
+        "PK": "USER#user-1",
+        "SK": f"WRAP#MONTH#{current_ym}",
+        "period": current_ym,
+        "overall_twr_pct": Decimal("2.5"),
+    }
+    table = _WrapTable(stored)
+    event = {
+        "httpMethod": "GET",
+        "path": "/monthly-wraps",
+        "requestContext": {"authorizer": {"claims": {"sub": "user-1"}}},
+        "queryStringParameters": {"period": current_ym},
+    }
+
+    with patch.object(handler.boto3, "resource", return_value=_DynamoResource(table)), \
+         patch("snapshots.generate_user_snapshots", side_effect=AssertionError("should not recompute")) as snap_mock, \
+         patch("wrap_generator.generate_monthly_wrap", side_effect=AssertionError("should not recompute")) as wrap_mock:
+        response = handler.monthly_wraps_handler(event)
+
+    assert response["statusCode"] == 200
+    body = json.loads(response["body"])["item"]
+    assert body["overall_twr_pct"] == 2.5
+    assert body["is_live"] is True
+    snap_mock.assert_not_called()
+    wrap_mock.assert_not_called()
+
+
+def test_monthly_wrap_api_refresh_flag_recomputes_live_mtd_with_live_value():
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc)
+    current_ym = now.strftime("%Y-%m")
+    table = _WrapTable({
+        "PK": "USER#user-1",
+        "SK": f"WRAP#MONTH#{current_ym}",
+        "period": current_ym,
+        "overall_twr_pct": Decimal("2.5"),
+    })
+    refreshed_doc = {
+        "PK": "USER#user-1",
+        "SK": f"WRAP#MONTH#{current_ym}",
+        "period": current_ym,
+        "overall_twr_pct": Decimal("3.1"),
+    }
+    event = {
+        "httpMethod": "GET",
+        "path": "/monthly-wraps",
+        "requestContext": {"authorizer": {"claims": {"sub": "user-1"}}},
+        "queryStringParameters": {"period": current_ym, "refresh": "1", "live_value": "123456.78"},
+    }
+
+    with patch.object(handler.boto3, "resource", return_value=_DynamoResource(table)), \
+         patch("snapshots.generate_user_snapshots") as snap_mock, \
+         patch("wrap_generator.generate_monthly_wrap", return_value=refreshed_doc) as wrap_mock:
+        response = handler.monthly_wraps_handler(event)
+
+    assert response["statusCode"] == 200
+    body = json.loads(response["body"])["item"]
+    assert body["overall_twr_pct"] == 3.1
+    assert body["is_live"] is True
+    snap_mock.assert_called_once_with(
+        "user-1", now.strftime("%Y-%m-%d"), overwrite=True, live_value=Decimal("123456.78")
+    )
+    wrap_mock.assert_called_once_with(
+        "user-1", now.year, now.month, live_value=Decimal("123456.78"), is_email=False
+    )
+
+

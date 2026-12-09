@@ -1207,11 +1207,19 @@
         const beaten = finite(gapInfo.gap) && number(gapInfo.gap) > 0;
         const mood = !isReady || !finite(item.overall_twr_pct) || number(item.overall_twr_pct) === 0 ? 'flat' : number(item.overall_twr_pct) > 0 ? 'up' : 'down';
         const gapText = finite(gapInfo.gap) ? `${number(gapInfo.gap) > 0 ? '+' : ''}${number(gapInfo.gap).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} pp` : '';
+        const isLiveMonth = isCurrentMonth(state.selectedPeriod);
+        const refreshing = Boolean(state.refreshingLive);
+        const updatedLabel = (() => {
+            if (!isLiveMonth || !item?.generated_at) return '';
+            const dt = new Date(item.generated_at);
+            if (Number.isNaN(dt.getTime())) return '';
+            return ` · Updated ${dt.toLocaleString('en-GB', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
+        })();
         root.innerHTML = `
             ${timelineMarkup()}
             ${isReady ? `<header class="monthly-audit-hero rc-poster ${tone(item.overall_twr_pct)}" data-mood="${mood}">
-                <div class="ma-cover-top"><div class="ma-cover-brand"><span class="ma-wordmark">roastfolio</span><span class="ma-cover-edition">Monthly audit</span></div><button type="button" class="ma-share-button" aria-label="Share recap" onclick="shareMonthlyAudit()"><span aria-hidden="true">↗</span> Share</button></div>
-                <h1>${escapeHtml(periodTitle)}<br><em>${item.is_live ? 'Live MTD.' : 'Wrapped.'}</em></h1>
+                <div class="ma-cover-top"><div class="ma-cover-brand"><span class="ma-wordmark">roastfolio</span><span class="ma-cover-edition">Monthly audit</span></div><div class="ma-cover-actions">${isLiveMonth ? `<button type="button" class="ma-refresh-button${refreshing ? ' is-loading' : ''}" id="ma-refresh-live-btn" aria-label="Refresh live month-to-date report with today's return" ${refreshing ? 'disabled' : ''} onclick="refreshLiveMonthlyAudit()"><span class="ma-refresh-icon" aria-hidden="true">↻</span> ${refreshing ? 'Refreshing…' : 'Refresh now'}</button>` : ''}<button type="button" class="ma-share-button" aria-label="Share recap" onclick="shareMonthlyAudit()"><span aria-hidden="true">↗</span> Share</button></div></div>
+                <h1>${escapeHtml(periodTitle)}<br><em>${item.is_live || isLiveMonth ? 'Live MTD.' : 'Wrapped.'}</em></h1>
                 <p class="ma-cover-story">${escapeHtml(window.MonthlyAuditPresentation.headline(item))}</p>
                 <div class="monthly-audit-hero-bottom">
                     <div class="monthly-audit-hero-metrics">
@@ -1241,7 +1249,7 @@
                 ${isReady ? [journeyCard(item), extremesCard(item), carryCard(item), retirementCard(item), seasonalityCard(item), flowsCard(item), tradingCard(item)].join('') : renderEmpty(state.selectedPeriod)}
             </div>
             ${isReady ? shareInvite(item) : ''}
-            <p class="ma-footer">${item?.is_live ? 'Month to date (Live). Not investment advice.' : 'A month in perspective. Not investment advice.'}</p>`;
+            <p class="ma-footer">${item?.is_live || isLiveMonth ? `Month to date (Live)${escapeHtml(updatedLabel)}. Not investment advice.` : 'A month in perspective. Not investment advice.'}</p>`;
         if (isReady) {
             bindJourney(item);
             bindMilestones(item);
@@ -1286,20 +1294,41 @@
         }
     };
 
-    async function loadPeriod(period) {
+    async function loadPeriod(period, { forceRefresh = false } = {}) {
         const item = state.items.get(period);
-        if (item && !item._isLiveStub && !isCurrentMonth(period)) return item;
+        if (!forceRefresh && item && !item._isLiveStub) return item;
         try {
-            const liveQuery = (isCurrentMonth(period) && typeof window !== 'undefined' && window.PORTFOLIO_TOTAL_VALUE && Number(window.PORTFOLIO_TOTAL_VALUE) > 0)
-                ? `&live_value=${encodeURIComponent(window.PORTFOLIO_TOTAL_VALUE)}`
-                : '';
-            const payload = await fetchJson(`/monthly-wraps?period=${encodeURIComponent(period)}${liveQuery}`);
+            let refreshQuery = '';
+            if (forceRefresh && isCurrentMonth(period)) {
+                refreshQuery = '&refresh=1';
+                if (typeof window !== 'undefined' && window.PORTFOLIO_TOTAL_VALUE && Number(window.PORTFOLIO_TOTAL_VALUE) > 0) {
+                    refreshQuery += `&live_value=${encodeURIComponent(window.PORTFOLIO_TOTAL_VALUE)}`;
+                }
+            }
+            const payload = await fetchJson(`/monthly-wraps?period=${encodeURIComponent(period)}${refreshQuery}`);
             if (payload.item) ingestItems([payload.item]);
         } catch (error) {
             if (error.status !== 404) throw error;
         }
         return state.items.get(period) || null;
     }
+
+    window.refreshLiveMonthlyAudit = async () => {
+        const period = state.selectedPeriod;
+        if (!period || !isCurrentMonth(period) || state.refreshingLive) return;
+        state.refreshingLive = true;
+        renderReport();
+        try {
+            await loadPeriod(period, { forceRefresh: true });
+        } catch (error) {
+            if (typeof window.showToast === 'function') {
+                window.showToast(error.message || 'Unable to refresh live report', 'error');
+            }
+        } finally {
+            state.refreshingLive = false;
+            if (state.selectedPeriod === period) renderReport();
+        }
+    };
 
     window.selectMonthlyAuditPeriod = async period => {
         if (!/^\d{4}-\d{2}$/.test(period)) return;
