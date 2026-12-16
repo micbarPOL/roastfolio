@@ -1,0 +1,52 @@
+* { box-sizing: border-box; letter-spacing: 0; }
+body { margin: 0; font: 16px 'Avenir Next', 'Trebuchet MS', sans-serif; color: var(--text-primary); background: var(--bg-canvas); }
+main { display: grid; grid-template-columns: 58% 42%; min-height: 100svh; }
+.poster { background-color: var(--bg-surface-1); background-image: radial-gradient(color-mix(in srgb, var(--text-muted) 16%, transparent) 1px, transparent 1px); background-size: 22px 22px; display: grid; grid-template-rows: auto 1fr auto; position: relative; padding: 36px 8%; container-type: inline-size; }
+header, footer, .row, .controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.brand-wordmark { font-size: 30px; font-weight: 850; display: flex; align-items: center; gap: 10px; }
+.brand-wordmark img { width: 40px; height: 40px; border-radius: var(--radius-md); }
+.edition, footer { font-size: 12px; font-weight: 650; }
+canvas { display: block; align-self: center; justify-self: center; width: 100%; max-width: 760px; height: auto; max-height: 55svh; object-fit: contain; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 54px; line-height: 1.08; font-weight: 800; text-wrap: balance; }
+h1 em { display: block; color: var(--color-success); font-family: Georgia, serif; font-weight: normal; }
+.copy { display: grid; }
+.copy h1 { grid-area: 1 / 1; visibility: hidden; }
+.copy .active { visibility: visible; animation: appear 260ms ease-out; }
+@keyframes appear { from { opacity: 0; transform: translateY(5px); } }
+@container (max-width: 620px) { h1 { font-size: 42px; } }
+@container (max-width: 490px) { h1 { font-size: 34px; } }
+button { cursor: pointer; font: inherit; color: inherit; background: none; border: 0; padding: 0; min-height: 44px; touch-action: manipulation; font-weight: 650; }
+button:focus-visible { outline: 3px solid var(--accent-primary); outline-offset: 2px; }
+.controls { justify-content: start; margin-top: 12px; gap: 0; }
+.dot { width: 34px; display: grid; place-items: center; }
+.dot:before { content: ''; width: 8px; height: 8px; background: currentColor; border-radius: 999px; opacity: .32; }
+.dot[aria-pressed=true]:before { width: 28px; opacity: 1; }
+.icon { width: 44px; font-size: 21px; border-radius: 50%; }
+#pause { margin-left: auto; font-size: 15px; border: 1px solid var(--text-muted); }
+.login { display: grid; grid-template-rows: auto 1fr auto; padding: 30px 10%; gap: 24px; --link: var(--color-success); }
+[data-theme=light] .login { --link: var(--color-bottle-green); }
+.login header { font-size: 13px; color: var(--text-secondary); }
+.form { align-self: center; justify-self: center; width: min(100%, 390px); }
+h2 { font-size: 42px; line-height: 1.12; margin-bottom: 10px; }
+p, footer { color: var(--text-secondary); }
+p { line-height: 1.5; font-size: 15px; }
+label, .row { font-weight: 650; font-size: 14px; }
+label { display: block; margin: 28px 0 9px; }
+.row { margin-top: 12px; }
+.row label { margin: 0; }
+.field { display: flex; align-items: center; min-height: 54px; background: var(--bg-surface-1); border: 1px solid var(--text-muted); border-radius: var(--radius-md); padding: 0 14px; gap: 12px; }
+input { width: 100%; min-width: 0; border: none; background: none; color: inherit; font: inherit; padding: 0; }
+.field:focus-within { outline: 2px solid var(--link); }
+input:focus { outline: none; }
+.field button { flex: none; margin-right: -10px; font-size: 13px; }
+.link { color: var(--link); font-size: 14px; }
+.primary { display: flex; align-items: center; justify-content: center; gap: 12px; background: var(--recap-ink); color: var(--text-inverse); width: 100%; margin: 26px 0 12px; border-radius: var(--radius-md); height: 54px; }
+[data-theme=dark] .primary { background: var(--accent-primary); color: var(--text-inverse); }
+@media (hover: hover) { .primary:hover { filter: brightness(1.2); } .link:hover { text-decoration: underline; } }
+.signup { text-align: center; font-size: 14px; }
+footer { justify-content: center; }
+.num { font-variant-numeric: tabular-nums; }
+@media (max-width: 800px) { main { display: block; } .poster { padding: 16px 6% 8px; } .brand-wordmark { font-size: 23px; } .brand-wordmark img { width: 34px; height: 34px; } canvas { max-height: 23svh; } .copy h1 { font-size: 29px; } .controls { margin-top: 2px; } .login { padding: 8px 6% 22px; gap: 8px; } h2 { font-size: 32px; } label { margin-top: 18px; } .primary { margin-top: 18px; } .dot { width: 44px; } }
+@media (max-width: 375px) { .copy h1 { font-size: 24px; } .edition { font-size: 10px; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }

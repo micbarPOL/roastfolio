@@ -20,6 +20,12 @@
     <link rel="icon" type="image/png" sizes="512x512" href="data/logos/icon-512.png?v=14.3.10">
     <link rel="apple-touch-icon" sizes="180x180" href="data/logos/apple-touch-icon.png?v=14.3.10">
 
+    <link rel="stylesheet" href="styles/tokens-v9.css?v=ui20a">
+    <script>
+        try {
+            document.documentElement.dataset.theme = localStorage.getItem('roastfolio-theme') === 'light' ? 'light' : 'dark';
+        } catch (_) { document.documentElement.dataset.theme = 'dark'; }
+    </script>
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -600,7 +606,7 @@
         /* ── Bottom page note ──────────────────────────────────── */
         .auth-page-note {
             font-size: 11.5px;
-            color: rgba(127,178,211,0.35);
+            color: var(--text-secondary);
             text-align: center;
             margin-top: 4px;
             letter-spacing: 0.01em;
@@ -608,7 +614,7 @@
 
         .auth-page-footer {
             font-size: 11.5px;
-            color: rgba(156, 185, 209, 0.55);
+            color: var(--text-secondary);
             text-align: center;
             margin-top: 8px;
             letter-spacing: 0.01em;
@@ -648,20 +654,30 @@
             *, ::before, ::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
         }
     </style>
+    <link rel="stylesheet" href="styles/daily-roast.css?v=15.20.0">
 </head>
 <body data-gramm="false" data-gram="false" data-gramm_editor="false" data-enable-grammarly="false" spellcheck="false">
 <div class="auth-shell">
 
-    <!-- Brand -->
-    <div class="auth-brand">
-        <div class="auth-logo-wrap">
-            <img src="data/logos/icon-512.png" alt="roastfolio" class="auth-logo">
+    <section class="roast" aria-label="The Daily Roast" data-field="signin-illustration">
+        <header class="roast-row">
+            <div class="roast-name brand-wordmark" data-field="signin-wordmark"><img id="roast-logo" src="data/logos/icon-512.png" width="44" height="44" alt="">roastfolio</div>
+            <span>THE DAILY ROAST</span>
+        </header>
+        <canvas id="espresso" width="1440" height="900" data-field="signin-candlestick-canvas" aria-hidden="true"></canvas>
+        <div>
+            <div class="roast-copy" data-field="signin-headlines">
+                <p>Good morning.<em>Let's roast your portfolio.</em></p>
+                <p hidden>Markets are volatile.<em>Your coffee shouldn't be.</em></p>
+                <p hidden>Buy high. Sell low.<em>We've all been there.</em></p>
+                <p hidden>Espresso yourself.<em>Not your emotions.</em></p>
+            </div>
+            <div class="roast-row" id="roast-controls" hidden><button type="button" id="roast-pause" data-field="signin-animation-control" aria-label="Pause animation">Ⅱ</button></div>
         </div>
-        <div class="auth-brand-name">roastfolio</div>
-        <div class="auth-brand-tagline">Your investments, roasted daily.</div>
-    </div>
+    </section>
 
-    <!-- Card -->
+    <div class="auth-panel">
+    <header class="roast-row"><a href="guide.html" class="auth-link">User Guide</a><button type="button" id="roast-theme" data-field="signin-theme-control" aria-label="Toggle theme">☀</button></header>
     <div class="auth-card" role="main">
         <div class="auth-views">
 
@@ -670,29 +686,26 @@
                  ══════════════════════════════════════════════════ -->
             <div id="view-login" class="auth-view active">
 
-                <!-- Tab bar -->
-                <div class="auth-tabs" role="tablist">
-                    <button class="auth-tab active" role="tab" aria-selected="true"
-                            onclick="switchTab('login')">Sign in</button>
-                    <button class="auth-tab" role="tab" aria-selected="false"
-                            onclick="switchTab('signup')">Create account</button>
-                </div>
-
                 <!-- ── Sign-in pane ── -->
-                <div id="pane-signin" class="pane active-pane">
+                <div id="pane-signin" class="pane active-pane" data-field="signin-form">
+                    <h1 data-field="signin-welcome">Welcome back.</h1>
+                    <p class="roast-intro">Your portfolio has been waiting for you.</p>
                     <div id="login-msg" class="auth-message" role="alert"></div>
 
                     <form id="login-form" novalidate autocomplete="on">
                         <div class="auth-field">
-                            <label class="auth-label" for="login-email">Email</label>
-                            <input id="login-email" class="auth-input" type="email"
+                            <label class="auth-label" for="login-email" data-field="signin-email-label">Email address</label>
+                            <input id="login-email" class="auth-input" data-field="signin-email" type="email"
                                    autocomplete="email" inputmode="email"
                                    placeholder="you@example.com" required>
                         </div>
                         <div class="auth-field">
-                            <label class="auth-label" for="login-password">Password</label>
+                            <div class="roast-row">
+                                <label class="auth-label" for="login-password" data-field="signin-password-label">Password</label>
+                                <button type="button" class="auth-link" data-field="signin-forgot" onclick="showView('forgot')">Forgot password?</button>
+                            </div>
                             <div class="auth-pw-wrap">
-                                <input id="login-password" class="auth-input" type="password"
+                                <input id="login-password" class="auth-input" data-field="signin-password" type="password"
                                        autocomplete="current-password"
                                        placeholder="Your password" required>
                                 <button type="button" class="auth-pw-toggle"
@@ -701,28 +714,19 @@
                             </div>
                         </div>
 
-                        <button type="submit" class="auth-btn" id="login-btn">
+                        <button type="submit" class="auth-btn" id="login-btn" data-field="signin-submit">
                             <span class="btn-spinner"></span>
                             <span class="btn-label">Sign in</span>
                         </button>
                     </form>
 
-                    <div class="auth-footer-links">
-                        <span>
-                            <button class="auth-link" onclick="showView('forgot')">
-                                Forgot password?
-                            </button>
-                        </span>
-                        <span>
-                            <a href="guide.html" class="auth-link">
-                                📖 User Guide
-                            </a>
-                        </span>
-                    </div>
+                    <p class="roast-switch" data-field="signin-signup">New to roastfolio? <button type="button" class="auth-link" onclick="switchTab('signup')">Create account</button></p>
                 </div>
 
                 <!-- ── Sign-up pane (hidden until tab click) ── -->
                 <div id="pane-signup" class="pane" style="display:none;">
+                    <h1>Create account</h1>
+                    <p class="roast-switch">Already registered? <button type="button" class="auth-link" onclick="switchTab('login')">Sign in</button></p>
                     <div id="signup-msg" class="auth-message" role="alert"></div>
 
                     <form id="signup-form" novalidate autocomplete="on">
@@ -915,28 +919,26 @@
         </div><!-- /.auth-views -->
     </div><!-- /.auth-card -->
 
+    <div class="auth-meta">
     <div class="auth-page-note">
         roastfolio is a personal finance tracker — not financial advice.
     </div>
 
-    <footer class="auth-page-footer">
-        Powered by <strong>TOMINEX</strong> &middot; <span class="auth-version">v15.19.0</span> &middot; <a href="releases.html">Release summary</a> &middot; <a href="guide.html#release-numbering">Release policy</a>
+    <footer class="auth-page-footer" data-field="signin-footer">
+        Powered by <strong>TOMINEX</strong> &middot; <span class="auth-version">v15.20.0</span> &middot; <a href="releases.html">Release summary</a> &middot; <a href="guide.html#release-numbering">Release policy</a>
     </footer>
+    </div>
+    </div>
 
 </div><!-- /.auth-shell -->
+<script defer src="scripts/daily-roast.js?v=15.20.0"></script>
 
 <!-- Tab switcher helper — in page so it runs before auth.js -->
 <script>
 function switchTab(tab) {
     var isLogin  = tab === 'login';
-    var tabs     = document.querySelectorAll('.auth-tab');
     var signinPane  = document.getElementById('pane-signin');
     var signupPane  = document.getElementById('pane-signup');
-
-    tabs[0].classList.toggle('active', isLogin);
-    tabs[0].setAttribute('aria-selected', isLogin);
-    tabs[1].classList.toggle('active', !isLogin);
-    tabs[1].setAttribute('aria-selected', !isLogin);
 
     signinPane.style.display = isLogin  ? 'block' : 'none';
     signupPane.style.display = !isLogin ? 'block' : 'none';

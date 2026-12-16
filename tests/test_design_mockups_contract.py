@@ -243,11 +243,16 @@ def test_no_new_spinners_and_the_app_loader_is_reused(mock):
     names = [c[len("@keyframes "):] for r in mock.rules for c in r.context if c.startswith("@keyframes")]
     assert not [n for n in names if re.search(r"spin|rotate|spinner|loading", n)], names
     assert not mock.soup.select('[class*="spinner"]')
+    if mock.path.stem == "sign-in":
+        return
     assert mock.soup.select(".card-cl-overlay .cl-loader .cl-candle"), "candle loader markup (D-011) missing"
 
 
 @pytest.mark.parametrize("mock", mockups())
 def test_empty_state_has_the_four_parts(mock):
+    if mock.path.stem == "sign-in":
+        assert not mock.soup.select(".empty-state-card")
+        return
     card = mock.soup.select_one(".empty-state-card")
     assert card is not None, "mockup has no empty state"
     for part in (".empty-state-icon", ".empty-state-title", ".empty-state-desc", "button.empty-state-btn"):
@@ -301,6 +306,8 @@ def test_decision_check_passes(decision):
 
 def screen_of(mock):
     """'dashboard-c-player' -> 'dashboard'; 'wallets' -> 'wallets'."""
+    if mock.path.stem == "sign-in":
+        return "sign-in"
     return mock.path.stem.split("-")[0]
 
 
