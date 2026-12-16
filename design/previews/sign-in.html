@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en" data-preview="sign-in" data-mockup="sign-in" data-theme="dark">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<title>roastfolio | The Daily Roast</title>
+<link rel="stylesheet" href="../tokens-v9.css">
+<link rel="stylesheet" href="../mockups/sign-in.css">
+<main>
+  <section class="poster" aria-label="The Daily Roast" data-field="signin-illustration">
+    <header><div class="brand-wordmark" data-field="signin-wordmark"><img src="../../src/data/logos/icon-512.png" alt=""> <span>roastfolio</span></div><span class="edition">THE DAILY ROAST</span></header>
+    <canvas width="1440" height="900" role="img" data-field="signin-candlestick-canvas" aria-label="Candlesticks rising from espresso, followed by trend lines and resistance"></canvas>
+    <div class="copy" data-field="signin-headlines">
+      <h1 class="active">Good morning.<em>Let's roast your portfolio.</em></h1>
+      <h1>Markets are volatile.<em>Your coffee shouldn't be.</em></h1>
+      <h1>Buy high. Sell low.<em>We've all been there.</em></h1>
+      <h1>Espresso yourself.<em>Not your emotions.</em></h1>
+    <div class="controls"><button type="button" class="icon" id="pause" data-field="signin-animation-control" title="Pause animation" aria-label="Pause animation">Ⅱ</button></div></div>
+  </section>
+  <section class="login">
+    <header>Design preview<button type="button" class="icon" id="theme" data-field="signin-theme-control" aria-label="Dark theme" title="Light theme" aria-pressed="true">☀</button></header>
+    <div class="form" data-field="signin-form">
+      <h2 data-field="signin-welcome">Welcome back.</h2><p role="status">Your portfolio has been waiting for you.</p>
+      <label for="email" data-field="signin-email-label">Email address</label>
+      <div class="field" data-field="signin-email"><input id="email" readonly value="alex@example.com"></div>
+      <div id="secret"><div class="row"><label for="password" data-field="signin-password-label">Password</label><button type="button" class="link" id="forgot" data-field="signin-forgot">Forgot password?</button></div>
+      <div class="field" data-field="signin-password"><input id="password" readonly type="password" value="daily-roast"><button type="button" class="link icon" id="reveal">Show</button></div></div>
+      <button type="button" class="primary" id="action" data-field="signin-submit">Sign in →</button>
+      <p class="signup" data-field="signin-signup"><span>New to roastfolio?</span> <button type="button" class="link" id="switch">Create account</button></p>
+    </div>
+    <footer data-field="signin-footer">Powered by TOMINEX</footer>
+  </section>
+</main>
+<script>
+const select = selector => document.querySelector(selector);
+const tokens=getComputedStyle(document.documentElement);
+const token=name=>tokens.getPropertyValue('--'+name).trim();
+const ink=token('bg-canvas');
+const ctx = select('canvas').getContext('2d');
+ctx.scale(2,2);
+ctx.lineJoin = ctx.lineCap = 'round';
+function shape(path, fill, stroke = ink, width = 5) {
+  if (typeof path === 'string') path = new Path2D(path);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(path); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(path); }
+}
+function oval(left,top,wide,tall,...style) {
+  const path = new Path2D();
+  path.ellipse(left,top,wide,tall,0,0,Math.PI*2);
+  shape(path,...style);
+}
+function glaze(start,end,colors){
+  const gradient=ctx.createLinearGradient(start,0,end,0);
+  colors.forEach((color,index)=>gradient.addColorStop(index/(colors.length-1),color));
+  return gradient;
+}
+const ceramic=glaze(103,400,['#17293c','#41617b','#29465f','#182f46','#101f32','#0a1422','#29445e']);
+const copper=glaze(85,414,['#8b4927','#ffdc9f','#b76d38','#ffcf85','#894625','#f0ad69']);
+const crema=glaze(120,385,['#985322','#f6b962','#ce7831','#ffcd80','#a35726']);
+const cup=new Path2D('M103 258 Q113 346 173 380 Q251 408 329 380 Q389 346 399 258Z');
+const prices=[253,230,201,215,184,155,173,195,172,143,121,135,103,78,98,123,103,71,84,58,29];
+const candleTime=165;
+const completeAt=(prices.length-1)*candleTime+1100;
+const progress=value=>Math.max(0,Math.min(1,value));
+function drawEspresso(){
+  oval(251,407,210,24,'#030b1944',null);
+  oval(251,391,202,34,ceramic,'#526e87',1.4);
+  oval(251,386,202,33,'#233c53',copper,2);
+  oval(251,389,166,22,'#081220','#46647c',1.5);
+  const handle='M122 290 C12 225 18 363 157 353';
+  shape(handle,null,'#48647b',27);shape(handle,null,'#192e43',23);
+  shape('M107 293 C34 251 33 328 117 345',null,copper,3);
+  oval(251,383,80,16,copper,null);
+  shape(cup,ceramic,'#4c6479',1.5);
+  ctx.save();ctx.clip(cup);
+  for(let rib=-12;rib<=12;rib++){
+    const offset=146*Math.sin(rib*.12);
+    const groove=`M${251+offset} 260 Q${251+offset*.96} 330 ${251+offset*.52} 385`;
+    shape(groove,null,'#040e1c75',6);
+    ctx.translate(3,0);shape(groove,null,'#a2c7e44d',2);ctx.translate(-3,0);
+  }
+  ctx.restore();
+  oval(251,258,148,43,'#101e2e',copper,4);
+  oval(251,261,138,35,crema,null);
+  oval(251,263,127,30,'#773915',null);
+  shape('M131 264 C148 228 350 230 369 266 Q356 286 275 289 C224 282 165 296 131 264','#391b13',null);
+  shape('M146 264 C170 230 334 240 358 257 C319 240 185 235 146 264 M171 273 Q225 301 332 274 Q246 306 171 273',crema,null);
+  for(let index=0;index<33;index++){
+    const angle=index*2.4;
+    oval(251+Math.cos(angle)*(120+index%12),261+Math.sin(angle)*30,1+index%3,1,'#ffda9577',null);
+  }
+  for(const [left,height] of [[230,14],[245,30],[260,22]]) shape(`M${left} 357l5 -${height}h9l-5 ${height}Z`,copper,null);
+}
+function paint(time,success) {
+  const phase=success?completeAt:time%6500;
+  const up=token('color-success'),down=token('color-danger'),accent=token('accent-primary'),muted=token('text-muted');
+  ctx.clearRect(0,0,720,450);
+  ctx.save();
+  drawEspresso();
+  ctx.globalAlpha=progress((6500-phase)/300);
+  if(phase>0){
+    const ripple=progress(phase/550);
+    oval(251,261,12+ripple*32,3+ripple*6,null,crema,1.5);
+    shape('M241 265 Q251 269 261 265',null,up,2);
+  }
+  prices.slice(1).forEach((close,index)=>{
+    const amount=progress(phase/candleTime-index);
+    if(!amount)return;
+    const left=251+22*index,open=prices[index],color=close<open?up:down;
+    const end=open+(close-open)*amount;
+    shape(`M${left} ${Math.min(open,end)-(8+index%4)*amount}V${Math.max(open,end)+8*amount}`,null,color,2);
+    ctx.fillStyle=color;ctx.fillRect(left-6,open,12,end-open);
+  });
+  const analysis=phase-(prices.length-1)*candleTime;
+  function trace(delay,left,top,right,bottom,color){
+    const amount=progress((analysis-delay)/350);
+    if(amount)shape(`M${left} ${top}L${left+(right-left)*amount} ${top+(bottom-top)*amount}`,null,color,2);
+  }
+  trace(50,340,227,698,80,accent);
+  trace(400,279,169,664,11,accent);
+  ctx.setLineDash([7,7]);trace(750,471,68,700,68,muted);
+  ctx.restore();
+}
+const headlines = [...document.querySelectorAll('h1')];
+const pause = select('#pause');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let elapsed = reduced.matches?completeAt:0, previous = 0, frame, running = false, mode = 'login';
+const dots = headlines.map((heading,index) => {
+  const button = document.createElement('button');
+  button.type='button'; button.className='dot';button.setAttribute('aria-label',`Headline ${index+1}`);
+  button.onclick=()=>{elapsed=index*6500+(running?0:completeAt);render()};pause.before(button);return button;
+});
+function render(){
+  const active = Math.floor(elapsed/6500)%dots.length;
+  if(!headlines[active].classList.contains('active') || !dots[active].hasAttribute('aria-pressed')) {
+    headlines.forEach((heading,index)=>{
+      heading.classList.toggle('active',index===active);
+      dots[index].setAttribute('aria-pressed',String(index===active));
+    });
+  }
+  paint(elapsed,mode==='success');
+}
+function tick(now){
+  if(now-previous>=32){elapsed+=Math.min(64,now-previous);previous=now;render()}
+  frame=requestAnimationFrame(tick);
+}
+function play(enabled){
+  running=enabled; cancelAnimationFrame(frame);
+  pause.title=running?'Pause animation':'Play animation';pause.setAttribute('aria-label',pause.title);
+  pause.textContent=running?'Ⅱ':'▶';
+  if(running) frame=requestAnimationFrame(tick);
+}
+pause.onclick=()=>play(!running);
+reduced.onchange=()=>{if(reduced.matches)elapsed+=completeAt-elapsed%6500;play(!reduced.matches);render()};
+render();play(!reduced.matches);
+const theme=select('#theme');
+theme.onclick=()=>{
+  const dark=document.documentElement.dataset.theme!=='dark';
+  document.documentElement.dataset.theme=dark?'dark':'light';
+  theme.title=dark?'Light theme':'Dark theme';render();
+  theme.setAttribute('aria-pressed',String(dark));theme.textContent=dark?'☀':'☾';
+};
+const password=select('#password'), reveal=select('#reveal');
+reveal.onclick=()=>{
+  password.type=password.type==='password'?'text':'password';
+  reveal.textContent=password.type==='password'?'Show':'Hide';
+};
+const views={
+  login:['Welcome back.','Your portfolio has been waiting for you.','Sign in →'],
+  signup:['Create account','Start your first portfolio.','Create account →'],
+  forgot:['Reset password','Use your account email.','Request reset →'],
+  success:['Coffee’s ready.','Sign-in preview complete. No account was accessed.','Back to sign in'],
+  done:['Preview complete.','No email was sent or account created.','Back to sign in']
+};
+function show(next){
+  mode=next;
+  const [title,description,action]=views[mode];
+  select('h2').textContent=title;select('[role=status]').textContent=description;select('#action').textContent=action;
+  const finished=mode==='success'||mode==='done';
+  select('#secret').hidden=finished||mode==='forgot';select('#forgot').hidden=mode!=='login';
+  select('#email').parentElement.hidden=finished;select('label[for=email]').hidden=finished;
+  select('.signup').hidden=finished;select('.signup span').textContent=mode==='login'?'New to roastfolio?':'';
+  select('#switch').textContent=mode==='login'?'Create account':'Back to sign in';
+  password.type='password';reveal.textContent='Show';render();
+}
+select('#forgot').onclick=()=>show('forgot');
+select('#switch').onclick=()=>show(mode==='login'?'signup':'login');
+select('#action').onclick=()=>show(mode==='login'?'success':mode==='done'||mode==='success'?'login':'done');
+</script>
+</html>

@@ -321,6 +321,9 @@ def screen_fields(screen):
     """Fields a screen mockup must expose. 'dashboard' -> Appendix A; other screens -> shell + their appendix."""
     if screen == "dashboard":
         return dashboard_fields()
+    if screen == "sign-in":
+        title = next(t for _, t, _n in headings() if t.startswith("Appendix") and t.lower().endswith(": sign in"))
+        return _registry_fields(title)
     title = next(t for _, t, _n in headings() if t.startswith("Appendix") and t.lower().endswith(f": {screen}"))
     return shell_fields() + _registry_fields(title)
 
