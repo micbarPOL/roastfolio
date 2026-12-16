@@ -1,8 +1,8 @@
 # Roastfolio Release Numbering & Versioning Policy
 
 **Owner:** TOMINEX  
-**Current Release:** `15.19.0`
-*Target Release Numbering Standard — v15.19.0*
+**Current Release:** `15.20.0`
+*Target Release Numbering Standard — v15.20.0*
 
 ---
 
@@ -52,9 +52,12 @@ A Service release increment indicates **defect corrections, stability fixes, or 
 
 ## 3. Active Release State
 
-* **Current Active Release:** `15.19.0`
-  * **Minor 18:** Redesigned Retirement and Achievements presentation with responsive layouts and shared application context. Preserved the Retirement simulation, saved plans, API behavior and financial calculations, along with Achievements XP, streak, milestone, badge, filter, recap and detail behavior.
+* **Current Active Release:** `15.20.0`
+  * **Minor 20:** Redesigned the Sign In experience with Roastfolio branding, an animated espresso/candlestick illustration and responsive theme-aware styling. Preserved existing Cognito login, signup, verification and password-reset flows.
+* **Previous Active Release:** `15.19.0`
+  * **Minor 19:** Added automatic daily refresh of the current-month wrap and an on-demand Refresh now action for live month-to-date returns.
 * **Previous Active Release:** `15.18.0`
+  * **Minor 18:** Redesigned Retirement and Achievements with responsive layouts and shared application context. Preserved the Retirement simulation, saved plans, API behavior and financial calculations, along with Achievements XP, streak, milestone, badge, filter, recap and detail behavior.
   * **Minor 15:** Added daily return share posters with the monthly wrap visual style, actual delayed portfolio-versus-benchmark curves, optional PLN amount, post/story formats, local PNG export and native file sharing where supported.
 * **Previous Active Release:** `15.14.7`
   * **Service 2:** Fixed foreign-currency conversion in Wallets, historical snapshots, and transaction price suggestions for European/international tickers (such as `.SG`, `.DE`, `.F`, `.AS`, `.PA`, `.L`, `.SW`) bought in PLN wallets — inferring the market quote currency from Yahoo Finance `fast_info.currency` and exchange suffixes so EUR/GBP/CHF/USD prices are always converted to PLN instead of being treated 1:1 as PLN.

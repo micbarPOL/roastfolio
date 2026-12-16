@@ -1,0 +1,83 @@
+:root {
+    --c-bg: var(--bg-canvas);
+    --c-surface: var(--bg-surface-1);
+    --c-surface-2: var(--bg-surface-2);
+    --c-text: var(--text-primary);
+    --c-text-soft: var(--text-secondary);
+    --c-text-muted: var(--text-secondary);
+    --c-input-bg: var(--bg-surface-1);
+    --c-border: var(--text-muted);
+    --c-border-focus: var(--accent-primary);
+    --c-accent: var(--accent-primary);
+    --c-danger: var(--color-danger);
+    --c-ok: var(--color-success);
+    --font: 'Avenir Next','Trebuchet MS',sans-serif;
+    --radius-input: 8px;
+    --radius-btn: 8px;
+    color-scheme: dark;
+}
+:root[data-theme=light] { color-scheme: light; }
+body { display: block; padding: 0; overflow-x: visible; }
+body::before, body::after, .auth-card::before { content: none; }
+.auth-shell { display: grid; grid-template-columns: 58% 42%; align-items: stretch; max-width: none; min-height: 100svh; gap: 0; }
+.auth-shell * { letter-spacing: 0; }
+.roast, .auth-panel { display: grid; grid-template-rows: auto 1fr auto; min-width: 0; }
+.roast {
+    background-color: var(--bg-surface-1);
+    background-image: radial-gradient(color-mix(in srgb,var(--text-muted) 16%,transparent) 1px,transparent 1px);
+    background-size: 22px 22px;
+    padding: max(36px,env(safe-area-inset-top)) 8% 36px;
+    container-type: inline-size;
+}
+.roast-row, .roast-name { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 650; }
+.roast-name { font-size: 30px; font-weight: 850; }
+#roast-logo { border-radius: 22%; }
+#espresso { place-self: center; width: 100%; max-width: 760px; height: auto; max-height: 55svh; object-fit: contain; }
+.roast-copy { display: grid; }
+.roast-copy p { grid-area: 1/1; font-size: 54px; line-height: 1.08; font-weight: 800; text-wrap: balance; }
+.roast-copy p[hidden] { display: block; visibility: hidden; }
+.roast-copy em { display: block; color: var(--color-success); font-family: Georgia,serif; font-weight: normal; }
+@container (max-width:620px) { .roast-copy p { font-size: 42px; } }
+@container (max-width:490px) { .roast-copy p { font-size: 34px; } }
+#roast-controls { justify-content: start; gap: 0; margin-top: 12px; }
+#roast-controls[hidden] { display: none; }
+#roast-controls button, #roast-theme { width: 44px; height: 44px; border: none; background: transparent; color: inherit; cursor: pointer; font-size: 18px; touch-action: manipulation; }
+#roast-controls #roast-pause { margin-left: auto; border: 1px solid var(--text-muted); border-radius: 50%; }
+.roast-dot::before { content: ''; display: block; margin: auto; width: 8px; height: 8px; background: currentColor; border-radius: 8px; opacity: .35; }
+.roast-dot[aria-pressed=true]::before { width: 28px; opacity: 1; }
+.auth-panel { padding: 30px 10% max(24px,env(safe-area-inset-bottom)); gap: 24px; }
+.auth-card { place-self: center; max-width: 390px; background: none; border-radius: 0; box-shadow: none; overflow: visible; }
+.auth-views { overflow: visible; }
+.auth-view { padding: 0; }
+.pane h1 { font-size: 42px; line-height: 1.12; margin-bottom: 10px; }
+.roast-intro, .roast-switch { color: var(--text-secondary); font-size: 15px; line-height: 1.5; }
+.roast-intro { margin-bottom: 28px; }
+.roast-switch { text-align: center; margin: 12px 0; font-size: 14px; }
+.auth-label, .auth-link { font: 650 14px var(--font); text-transform: none; color: var(--text-primary); }
+.auth-link { color: var(--color-success); line-height: 44px; }
+.roast-row .auth-label { margin: 0; }
+.auth-input { min-height: 54px; font: 16px var(--font); }
+.auth-btn { min-height: 54px; background: var(--accent-primary); color: var(--text-inverse); box-shadow: none; font: 700 16px var(--font); }
+#login-btn .btn-label::after { content: ' →'; }
+[data-theme=light] .auth-btn { background: var(--recap-ink); color: white; }
+[data-theme=light] :is(.auth-link,.roast-copy em) { color: var(--color-bottle-green); }
+.auth-page-footer { line-height: 1.6; }
+.auth-page-footer :is(strong, a, .auth-version) { color: var(--text-primary); }
+.auth-shell :focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+@media(max-width:800px) {
+    .auth-shell { display: block; }
+    .roast { padding: max(16px,env(safe-area-inset-top)) 6% 8px; }
+    .roast-name { font-size: 23px; }
+    #roast-logo { width: 34px; height: 34px; }
+    #espresso { max-height: 25svh; }
+    .roast-copy p { font-size: 29px; }
+    #roast-controls { margin-top: 2px; }
+    .auth-panel { padding: 8px 6% max(22px,env(safe-area-inset-bottom)); gap: 8px; }
+    .pane h1 { font-size: 32px; }
+    .roast-intro { margin-bottom: 18px; }
+}
+@media(max-width:375px) {
+    .roast-copy p { font-size: 24px; }
+    .roast-row { font-size: 10px; }
+    .roast-name { font-size: 20px; }
+}

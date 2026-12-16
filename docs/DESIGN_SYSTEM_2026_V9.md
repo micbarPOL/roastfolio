@@ -789,6 +789,7 @@ Check syntax: `dom: <css selector>` (at least one match in the mockup), `count: 
 | D-056 | active | Owner approved the daily-return share poster on 2026-11-17 under D-008. The Daily Verdict share action opens an accessible preview with post 4:5 and story 9:16 formats, optional PLN amount, large daily return, and the actual delayed intraday portfolio-versus-benchmark curves. PNG creation stays local; native file sharing supports installed social apps and WhatsApp where available, with download fallback. Preserve opening gaps, missing chart segments, quote timestamps, constant-FX disclosure and previous-close baseline. Freeze the data at preview open, identify older sessions, and never invent chart data. | `@daily-return-share dom: #poster` |
 | D-057 | active | Owner approved the Retirement redesign on 2026-12-04 under D-008. Implement the responsive presentation in `src/index.html` and `src/styles/retirement.css`, preserving the existing simulation, saved plans, validations, API behavior and financial calculations. Keep portfolio return, benchmark spread, baselines and units explicit. | `@retirement dom: [data-field="retirement-screen-heading"]` |
 | D-058 | active | Owner approved the Achievements redesign on 2026-12-04 under D-008. Implement the responsive shared shell in `src/achievements.html` and `src/styles/achievements.css`; preserve the existing XP engine, streaks, milestones, filters, monthly recap and badge detail behavior. | `@achievements dom: [data-field="achievements-heading"]` |
+| D-059 | active | Owner approved the Sign In redesign on 2026-12-14 under D-008. The public auth screen uses Roastfolio's original logo, a centered espresso illustration whose candles draw sequentially before analysis lines, responsive layout and both themes. Preserve Cognito sign-in, signup, verification and reset flows; the illustration must not block or replace auth actions. | `@sign-in dom: [data-field="signin-candlestick-canvas"]` |
 
 ## 10. Consistency Contract
 
@@ -1322,3 +1323,26 @@ Approved mockup: `design/mockups/achievements.html` (2026-12-04, D-008, active D
 | `achievements-detail-sheet` | Badge or streak description, tier, unlock/progress state and next requirement |
 | `achievements-celebration` | Existing badge-unlock celebration surface |
 | `achievements-empty-state` | First-achievement recovery state |
+
+## Appendix K. Screen Registry: Sign In
+
+Approved mockup: `design/mockups/sign-in.html` (2026-12-14, D-008, active D-059). Implemented in `src/auth.html`, `src/styles/daily-roast.css` and `src/scripts/daily-roast.js`. This is a public authentication screen, not an authenticated app view, so it intentionally does not inherit the signed-in navigation shell. Preserve existing Cognito login, account creation, verification and password-reset flows; the illustration is decorative and must not collect or submit credentials.
+
+| Field | Shows / existing source mapping |
+| :--- | :--- |
+| `signin-illustration` | Espresso and sequential candlestick illustration |
+| `signin-wordmark` | Official Roastfolio wordmark and logo asset |
+| `signin-candlestick-canvas` | Candles draw from espresso, followed by trend channel and resistance |
+| `signin-headlines` | Rotating brand copy with manual selection |
+| `signin-animation-control` | Pause/play animation control |
+| `signin-form` | Existing sign-in form and authentication state |
+| `signin-welcome` | Welcome heading |
+| `signin-email-label` | Email label |
+| `signin-email` | Existing account email input |
+| `signin-password-label` | Password label |
+| `signin-password` | Existing password input and reveal control |
+| `signin-forgot` | Existing forgot-password navigation |
+| `signin-submit` | Existing authentication submit action |
+| `signin-signup` | Existing create-account navigation |
+| `signin-theme-control` | Theme toggle honoring the saved app preference |
+| `signin-footer` | Financial disclaimer, TOMINEX attribution and release links |
