@@ -75,9 +75,37 @@ Measurements include:
   navigation TTFB, viewport and static asset transfer/decoded sizes.
 - `/prices` exposes `Server-Timing: app;dur=...` (handler time, excluding platform
   cold-start initialization) and `X-Response-Bytes` (uncompressed UTF-8 JSON bytes).
-  CloudWatch retains API aggregate dimensions and additionally separates
-  `lite/full/history` views, with a `ColdStart` log field. A missing browser metric
-  is unavailable, not evidence of zero time or zero bytes.
+  Standard mode records `lite/full/history`, `ColdStart`, status and duration in
+  structured API logs, without emitting custom CloudWatch metrics. A missing browser
+  metric is unavailable, not evidence of zero time or zero bytes.
+
+### CloudWatch operating policy
+
+Both environments default to `ObservabilityMode=standard`. Each API request
+emits a compact JSON summary without request bodies, tokens or user IDs. Failed
+instrumented stages, storage operations and Yahoo calls also emit their type and
+duration; successful detail is omitted. Existing AWS service metrics remain
+available. The dashboard's log-based route/view summary supports ad-hoc p95
+comparisons, while the older EMF widgets show historical values only.
+
+`ObservabilityMode=detailed` is an explicit temporary stack parameter that
+restores per-operation EMF metrics and detailed timing logs for diagnosis. It
+creates billable custom metric series: record the start/end, return the parameter
+to `standard`, and verify Cost Explorer afterward. Normal deployment configuration
+explicitly restores `standard`. Historical CloudWatch metric series may remain
+visible after emission stops.
+
+Deployments set CloudWatch Logs retention on the Lambda functions owned by the
+target stack: 7 days for `dev`, 30 days for `prod`. Existing groups are reused;
+missing groups are created. Shortening retention marks older events for deletion,
+so verify whether any history needs to be preserved before deployment. This policy
+does not cover unrelated log groups or other AWS regions.
+
+Production has an API Gateway 5xx alarm with a five-minute period. It appears in
+CloudWatch but has no notification action until an owner explicitly configures an
+approved destination. It does not replace Lambda throttling or scheduled-job
+monitoring. Restrict log access with IAM; application logs should not contain
+emails, user IDs, wallet names, holdings, authorization headers or request bodies.
 
 ### API concurrency guard
 

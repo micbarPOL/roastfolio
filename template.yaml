@@ -10,6 +10,7 @@ Globals:
     Environment:
       Variables:
         APP_ENV: !Ref Environment
+        OBSERVABILITY_MODE: !Ref ObservabilityMode
 
 Parameters:
   BucketName:
@@ -23,6 +24,12 @@ Parameters:
     AllowedValues: [prod, dev]
     Description: Deployment environment — prod uses existing bucket/CF, dev creates isolated stack
 
+  ObservabilityMode:
+    Type: String
+    Default: standard
+    AllowedValues: [standard, detailed]
+    Description: Standard logs without custom EMF metrics, or temporary detailed diagnostics
+
   NotificationFromEmail:
     Type: String
     Default: notifications@roastfolio.app
@@ -30,6 +37,7 @@ Parameters:
 
 Conditions:
   IsDev: !Equals [!Ref Environment, dev]
+  IsProd: !Not [!Condition IsDev]
 
 Resources:
 
@@ -1135,6 +1143,25 @@ Resources:
               Access-Control-Allow-Headers: "'Content-Type,Authorization'"
               Access-Control-Allow-Methods: "'GET,PUT,POST,DELETE,OPTIONS'"
 
+  ProductionApi5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: IsProd
+    Properties:
+      AlarmDescription: API Gateway returned at least one 5xx response in five minutes; configure notification actions separately.
+      Namespace: AWS/ApiGateway
+      MetricName: 5XXError
+      Dimensions:
+        - Name: ApiName
+          Value: emerytura-prices-api
+        - Name: Stage
+          Value: prod
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
   ObservabilityDashboard:
     Type: AWS::CloudWatch::Dashboard
     Properties:
@@ -1145,7 +1172,7 @@ Resources:
             "start": "-PT6H",
             "periodOverride": "inherit",
             "widgets": [
-              {"type":"text","x":0,"y":0,"width":24,"height":2,"properties":{"markdown":"# Roastfolio ${Environment} observability\nAPI latency/errors, Lambda concurrency, DynamoDB operation timings and capacity."}},
+              {"type":"text","x":0,"y":0,"width":24,"height":2,"properties":{"markdown":"# Roastfolio ${Environment} observability\nAWS service metrics and API log summaries are available in standard mode. Legacy EMF charts show history and update only in temporary detailed mode."}},
               {"type":"metric","x":0,"y":2,"width":12,"height":6,"properties":{"title":"API duration by route (p95, ms)","region":"${AWS::Region}","view":"timeSeries","period":60,"metrics":[[{"expression":"SEARCH('{Roastfolio/API,Environment,Route,Method} MetricName=\"DurationMs\" Environment=\"${Environment}\"','p95',60)","id":"apiLatency","label":"API p95"}]],"yAxis":{"left":{"min":0,"label":"milliseconds"}}}},
               {"type":"metric","x":12,"y":2,"width":12,"height":6,"properties":{"title":"API requests and 5xx by route","region":"${AWS::Region}","view":"timeSeries","period":60,"metrics":[[{"expression":"SEARCH('{Roastfolio/API,Environment,Route,Method} MetricName=\"RequestCount\" Environment=\"${Environment}\"','Sum',60)","id":"apiRequests","label":"Requests"}],[{"expression":"SEARCH('{Roastfolio/API,Environment,Route,Method} MetricName=\"ErrorCount\" Environment=\"${Environment}\"','Sum',60)","id":"apiErrors","label":"5xx"}]],"yAxis":{"left":{"min":0}}}},
               {"type":"metric","x":0,"y":8,"width":12,"height":6,"properties":{"title":"API internal stages (p95, ms)","region":"${AWS::Region}","view":"timeSeries","period":60,"metrics":[[{"expression":"SEARCH('{Roastfolio/Performance,Environment,Route,Stage} MetricName=\"StageDurationMs\" Environment=\"${Environment}\"','p95',60)","id":"apiStages","label":"Stage p95"}]],"yAxis":{"left":{"min":0,"label":"milliseconds"}}}},
@@ -1157,6 +1184,7 @@ Resources:
               {"type":"log","x":0,"y":26,"width":24,"height":8,"properties":{"title":"Recent API, stage and DynamoDB calls (no payloads or keys)","region":"${AWS::Region}","view":"table","query":"SOURCE '/aws/lambda/${PricesFunction}' | filter eventType = \"api_request\" or eventType = \"api_stage\" or eventType = \"dynamodb_operation\" | fields @timestamp, eventType, Route, Method, Stage, Table, Operation, DurationMs, StageDurationMs, OperationDurationMs, StatusCode, Error, ConsumedCapacityUnits | sort @timestamp desc | limit 100"}}
               ,{"type":"metric","x":0,"y":34,"width":12,"height":6,"properties":{"title":"DynamoDB table size (bytes; daily)","region":"${AWS::Region}","start":"-P30D","view":"timeSeries","period":86400,"metrics":[["AWS/DynamoDB","TableSizeBytes","TableName","${DataTable}",{"id":"sizeData","stat":"Maximum"}],["AWS/DynamoDB","TableSizeBytes","TableName","${TransactionsTable}",{"id":"sizeTx","stat":"Maximum"}],["AWS/DynamoDB","TableSizeBytes","TableName","${SnapshotsTable}",{"id":"sizeSnapshots","stat":"Maximum"}],["AWS/DynamoDB","TableSizeBytes","TableName","${UsersTable}",{"id":"sizeUsers","stat":"Maximum"}],["AWS/DynamoDB","TableSizeBytes","TableName","${RetirementPlansTable}",{"id":"sizeRetirement","stat":"Maximum"}],["AWS/DynamoDB","TableSizeBytes","TableName","${DiaryTable}",{"id":"sizeDiary","stat":"Maximum"}]],"yAxis":{"left":{"min":0,"label":"bytes"}}}},
               {"type":"metric","x":12,"y":34,"width":12,"height":6,"properties":{"title":"DynamoDB table items (daily)","region":"${AWS::Region}","start":"-P30D","view":"timeSeries","period":86400,"metrics":[["AWS/DynamoDB","ItemCount","TableName","${DataTable}",{"id":"countData","stat":"Maximum"}],["AWS/DynamoDB","ItemCount","TableName","${TransactionsTable}",{"id":"countTx","stat":"Maximum"}],["AWS/DynamoDB","ItemCount","TableName","${SnapshotsTable}",{"id":"countSnapshots","stat":"Maximum"}],["AWS/DynamoDB","ItemCount","TableName","${UsersTable}",{"id":"countUsers","stat":"Maximum"}],["AWS/DynamoDB","ItemCount","TableName","${RetirementPlansTable}",{"id":"countRetirement","stat":"Maximum"}],["AWS/DynamoDB","ItemCount","TableName","${DiaryTable}",{"id":"countDiary","stat":"Maximum"}]],"yAxis":{"left":{"min":0,"label":"items"}}}}
+              ,{"type":"log","x":0,"y":50,"width":24,"height":8,"properties":{"title":"API latency by route and view from logs","region":"${AWS::Region}","view":"table","query":"SOURCE '/aws/lambda/${PricesFunction}' | filter eventType = \"api_request\" | stats count(*) as requests, pct(DurationMs, 95) as p95_ms by Route, View | sort requests desc | limit 50"}}
               ,{"type":"metric","x":0,"y":42,"width":12,"height":6,"properties":{"title":"Yahoo Finance latency by operation (p95, ms)","region":"${AWS::Region}","view":"timeSeries","period":60,"metrics":[[{"expression":"SEARCH('{Roastfolio/Dependencies,Environment,Provider,Feature,Operation} MetricName=\"DurationMs\" Environment=\"${Environment}\" Provider=\"YahooFinance\"','p95',60)","id":"yahooLatency","label":"Yahoo p95"}]],"yAxis":{"left":{"min":0,"label":"milliseconds"}}}},
               {"type":"metric","x":12,"y":42,"width":12,"height":6,"properties":{"title":"Yahoo Finance calls and errors by operation","region":"${AWS::Region}","view":"timeSeries","period":60,"metrics":[[{"expression":"SEARCH('{Roastfolio/Dependencies,Environment,Provider,Feature,Operation} MetricName=\"CallCount\" Environment=\"${Environment}\" Provider=\"YahooFinance\"','Sum',60)","id":"yahooCalls","label":"Calls"}],[{"expression":"SEARCH('{Roastfolio/Dependencies,Environment,Provider,Feature,Operation} MetricName=\"ErrorCount\" Environment=\"${Environment}\" Provider=\"YahooFinance\"','Sum',60)","id":"yahooErrors","label":"Errors"}]],"yAxis":{"left":{"min":0}}}}
             ]

@@ -73,35 +73,26 @@ def handler(event: dict, context) -> dict:
 
     if not user_id or not email:
         # Should never happen — log and let Cognito proceed
-        logger.error(
-            "Missing required attributes. sub=%r email=%r — skipping profile creation.",
-            user_id, email
-        )
+        logger.error("Missing required attributes; skipping profile creation.")
         return event
 
-    logger.info("Creating profile for userId=%s email=%s", user_id, email)
+    logger.info("Creating user profile.")
 
     try:
-        profile = db.create_user(user_id, email, nickname)
-        logger.info(
-            "Profile created. userId=%s createdAt=%s",
-            profile["userId"], profile["createdAt"]
-        )
+        db.create_user(user_id, email, nickname)
+        logger.info("Profile created.")
     except Exception as e:
         # ConditionalCheckFailedException → profile already exists (idempotent)
         error_name = type(e).__name__
         if "ConditionalCheckFailed" in error_name:
-            logger.info("Profile already exists for userId=%s — skipping.", user_id)
+            logger.info("Profile already exists; skipping.")
         else:
             # Log the error but DO NOT re-raise.
             # Re-raising would cause Cognito to mark the confirmation as failed,
             # leaving the user in a broken state (confirmed in Cognito but getting
             # an error on screen).  It is better to let the confirmation succeed
             # and create the profile lazily on the first /profile GET instead.
-            logger.error(
-                "Unexpected error creating profile for userId=%s: %s — %s",
-                user_id, error_name, e
-            )
+            logger.error("Unexpected error creating profile: %s", error_name)
 
     # Cognito requires the event to be returned unchanged
     return event

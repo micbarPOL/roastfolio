@@ -61,6 +61,10 @@ sam deploy \
   --force-upload \
   --no-fail-on-empty-changeset
 
+echo ""
+echo "=== Configuring Lambda log retention ==="
+bash scripts/configure_log_retention.sh "$ENV" "$STACK_NAME" "$REGION"
+
 # ── For dev: read bucket + CF domain from stack outputs ───────────
 if [[ "$ENV" == "dev" ]]; then
   echo ""

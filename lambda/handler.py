@@ -109,7 +109,7 @@ def save_s3_cache(cache):
         )
         print(f"Price cache saved ({len(cache)} tickers)")
     except Exception as e:
-        print(f"Cache save failed: {e}")
+        print(f"Cache save failed: {type(e).__name__}")
 
 # ── WIG index cache ───────────────────────────────────────────
 
@@ -163,7 +163,7 @@ def load_benchmark_cache(benchmark_id: str) -> dict:
         obj = s3.get_object(Bucket=CACHE_BUCKET, Key=s3_key)
         return json.loads(obj["Body"].read())
     except Exception as e:
-        print(f"{benchmark_id} cache load skipped ({s3_key}): {e}")
+        print(f"{benchmark_id} cache load skipped ({s3_key}): {type(e).__name__}")
         return {}
 
 def save_benchmark_cache(benchmark_id: str, data: dict):
@@ -414,7 +414,7 @@ def _compute_benchmark_daily_pct(benchmark_data: dict, ticker: str | None = None
             if price and prev:
                 return round((price - prev) / prev * 10000) / 100
         except Exception as info_err:
-            print(f"{ticker} fast_info daily % failed (non-fatal): {info_err}")
+            print(f"Daily price lookup failed (non-fatal): {type(info_err).__name__}")
     return None
 
 
@@ -511,7 +511,7 @@ def _resp(status, body, cache_seconds=0):
     try:
         payload = json.dumps(_DecimalEncoder._sanitize(body), cls=_DecimalEncoder)
     except Exception as e:
-        print(f"JSON SERIALIZE ERROR: {e}")
+        print(f"JSON SERIALIZE ERROR: {type(e).__name__}")
         payload = '{"error": "Internal serialization error"}'
         status = 500
     return {"statusCode": status, "headers": _cors_headers(cache_seconds), "body": payload}
@@ -639,7 +639,7 @@ def fetch_ticker_data(ticker_sym, include_bars=True, bars_cache=None):
     try:
         info, price, prev_close, open_price, quote_currency = _read_yf_quote_fields(t, ticker_sym)
     except Exception as fi_err:
-        print(f"  {ticker_sym} fast_info error: {fi_err}")
+        print(f"Price fast_info error: {type(fi_err).__name__}")
 
     # Robust fallback to history if fast_info missing price or prev_close
     if price is None or prev_close is None or price <= 0:
@@ -657,7 +657,7 @@ def fetch_ticker_data(ticker_sym, include_bars=True, bars_cache=None):
                 if opens and open_price is None:
                     open_price = float(opens[-1])
         except Exception as h_err:
-            print(f"  {ticker_sym} history fallback error: {h_err}")
+            print(f"Price history fallback error: {type(h_err).__name__}")
 
     # If ISIN-prefixed stub or dead ticker has no data, resolve via generic ticker_resolver (OpenFIGI + S3 cache)
     if price is None or prev_close is None or price <= 0:
@@ -685,7 +685,7 @@ def fetch_ticker_data(ticker_sym, include_bars=True, bars_cache=None):
                     t = fb_t
                     info, price, prev_close, open_price, quote_currency = fb_info, fb_price, fb_prev, fb_open, fb_curr
             except Exception as fb_err:
-                print(f"  {ticker_sym} ISIN fallback ({fallback_sym}) error: {fb_err}")
+                print(f"Price symbol fallback error: {type(fb_err).__name__}")
 
     _QUOTE_CURRENCY_CACHE[str(ticker_sym).upper()] = quote_currency
 
@@ -711,7 +711,7 @@ def fetch_ticker_data(ticker_sym, include_bars=True, bars_cache=None):
             today_bars = list(cached.get('todayBars', []))
             comparison_bars = list(cached.get('comparisonBars', []))
             intraday_baseline = cached.get('intradayBaseline')
-            print(f"  {ticker_sym}: todayBars from cache ({len(today_bars)} pts)")
+            print(f"Intraday bars from cache ({len(today_bars)} points)")
         else:
             intraday_baseline = None
             comparison_bars = []
@@ -736,7 +736,7 @@ def fetch_ticker_data(ticker_sym, include_bars=True, bars_cache=None):
                         "sessionStart": session_start * 1000 if session_start is not None else None,
                     }
             except Exception as bars_err:
-                print(f"  {ticker_sym} intraday bars unavailable: {bars_err}")
+                print(f"Intraday bars unavailable: {type(bars_err).__name__}")
 
         if bars_cache is not None:
             bars_cache[ticker_sym] = {
@@ -750,7 +750,7 @@ def fetch_ticker_data(ticker_sym, include_bars=True, bars_cache=None):
         if cached and cached.get('date') == today_str:
             year_bars = list(cached.get('yearBars', []))
             ytd_pct   = cached.get('ytdPct', 0.0)
-            print(f"  {ticker_sym}: yearBars from cache ({len(year_bars)} pts)")
+            print(f"Year bars from cache ({len(year_bars)} points)")
         else:
             try:
                 hist = t.history(period='1y', interval='1wk')
@@ -811,7 +811,7 @@ def _prefetch_prices_parallel(
             if result[0] and result[0] > 0:
                 return ticker, result
         except Exception as e:
-            print(f"  Parallel fetch {ticker} failed: {e}")
+            print(f"Parallel price fetch failed: {type(e).__name__}")
         # Fall back to S3 price cache
         if ticker in s3_cache:
             c = s3_cache[ticker]
@@ -845,7 +845,7 @@ def _compute_benchmark_intraday_pct(ticker: str) -> float | None:
         if price and prev:
             return round((price - prev) / prev * 10000) / 100
     except Exception as e:
-        print(f"{ticker} intraday pct via fast_info failed (non-fatal): {e}")
+        print(f"Intraday price lookup failed (non-fatal): {type(e).__name__}")
     return None
 
 # ── Wallet computation ────────────────────────────────────────
@@ -874,7 +874,7 @@ def compute_wallet(user_id, portfolio_id, holdings, price_cache, rates_cache, s3
                         price_cache[h["ticker"]] = (price, daily_pct, intraday_pct, ytd_pct, today_bars, year_bars, vol_val, avg_vol_val, tz)
                         qc = _QUOTE_CURRENCY_CACHE.get(str(h["ticker"]).upper()) or portfolios._infer_market_currency(h["ticker"], h.get("currency", "PLN"))
                         s3_cache[h["ticker"]] = [price, daily_pct, ytd_pct, [], [], vol_val, avg_vol_val, tz, qc]  # don't cache bar data in S3
-                        print(f"  {h['name']:40} {price:.2f} {qc}  {daily_pct:+.2f}% daily  {intraday_pct:+.2f}% intraday  vol={vol_val}")
+                        print("Live price resolved")
                     else:
                         raise ValueError("zero/null price")
                 except Exception as fetch_err:
@@ -887,7 +887,7 @@ def compute_wallet(user_id, portfolio_id, holdings, price_cache, rates_cache, s3
                         _QUOTE_CURRENCY_CACHE[str(h["ticker"]).upper()] = qc
                         # Use daily_pct as intraday fallback when coming from S3 cache
                         price_cache[h["ticker"]] = (cached[0], cached[1], cached[1], cached[2], [], [], v, av, tz)
-                        print(f"  {h['name']}: cached price {cached[0]:.2f} {qc} (live fetch failed: {fetch_err})")
+                        print(f"Using cached price after live fetch failed: {type(fetch_err).__name__}")
                     else:
                         fb_price = 1.0
                         if h.get("purchaseValue") and h.get("units"):
@@ -897,7 +897,7 @@ def compute_wallet(user_id, portfolio_id, holdings, price_cache, rates_cache, s3
                                 fb_price = 1.0
                         _QUOTE_CURRENCY_CACHE[str(h["ticker"]).upper()] = "PLN"
                         price_cache[h["ticker"]] = (fb_price, 0.0, 0.0, 0.0, [], [], 0, 0, None)
-                        print(f"  {h['name']}: no price available, using fallback {fb_price:.2f} ({fetch_err})")
+                        print(f"Price unavailable; using fallback: {type(fetch_err).__name__}")
 
             price, daily_pct, intraday_pct, ytd_pct, today_bars, year_bars, vol_val, avg_vol_val, tz = price_cache[h["ticker"]]
             if not include_bars:
@@ -909,7 +909,7 @@ def compute_wallet(user_id, portfolio_id, holdings, price_cache, rates_cache, s3
             )
             rate, prev_rate = get_pln_rate(market_currency, rates_cache, s3_cache)
             if rate is None:
-                print(f"  {h['name']}: no FX rate for {market_currency}, skipping")
+                print("FX rate unavailable; skipping holding")
                 results.append(entry)
                 continue
 
@@ -937,7 +937,7 @@ def compute_wallet(user_id, portfolio_id, holdings, price_cache, rates_cache, s3
                           "volume": vol_val, "avgVolume": avg_vol_val, "volumeTz": tz})
             results.append(entry)
         except Exception as e:
-            print(f"ERROR {h['name']}: {e}")
+            print(f"Holding valuation error: {type(e).__name__}")
             results.append(entry)
 
     total = sum(r.get("currentValue", 0) for r in results)
@@ -1248,7 +1248,7 @@ def profile_handler(event: dict) -> dict:
         except ValueError as e:
             return _resp(400, {"error": str(e)})
         except Exception as e:
-            print(f"Profile update error: {e}")
+            print(f"Profile update error: {type(e).__name__}")
             return _resp(500, {"error": "Failed to update profile"})
 
     # ── DELETE /profile ───────────────────────────────────────
@@ -1497,7 +1497,7 @@ def search_handler(event: dict) -> dict:
                         item["isin"] = resolved_isin
                     historical_holdings[ticker] = item
     except Exception as e:
-        print(f"Error fetching historical holdings for search: {e}")
+        print(f"Error fetching historical holdings for search: {type(e).__name__}")
 
     if len(q) < 1:
         # When the user has not typed anything yet, prefer the current holdings set only.
@@ -1634,7 +1634,7 @@ def search_handler(event: dict) -> dict:
 
         return _resp(200, {"results": results})
     except Exception as e:
-        print(f"Search error for '{q}': {e}")
+        print(f"Search error: {type(e).__name__}")
         if matched_owned or directory_matches:
             return _resp(200, {"results": matched_owned + directory_matches})
         return _resp(500, {"error": "Search failed"})
@@ -1807,7 +1807,7 @@ def benchmark_daily_handler(event: dict) -> dict:
         return _resp(200, {"id": cache_id, "name": name, "daily": daily}, cache_seconds=3600)
 
     except Exception as e:
-        print(f"benchmark_daily_handler error for {ticker}: {e}")
+        print(f"Benchmark daily handler error: {type(e).__name__}")
         # Return cached data even if stale rather than fail completely
         if cached.get("daily"):
             return _resp(200, {"id": cache_id, "name": name, "daily": cached["daily"]}, cache_seconds=300)
@@ -1859,7 +1859,7 @@ def asset_analysis_handler(event: dict) -> dict:
             if isinstance(raw_info, dict):
                 info = raw_info
         except Exception as info_err:
-            print(f"Asset analysis info fallback for '{ticker_symbol}': {info_err}")
+            print(f"Asset analysis info fallback: {type(info_err).__name__}")
 
         fast_currency = None
         try:
@@ -1917,7 +1917,7 @@ def asset_analysis_handler(event: dict) -> dict:
                             if fallback_curr_hint:
                                 resolved_currency = fallback_curr_hint
                 except Exception as fb_err:
-                    print(f"Asset analysis fallback error for '{fallback_sym}': {fb_err}")
+                    print(f"Asset analysis fallback error: {type(fb_err).__name__}")
         history_data = []
         if hist is not None and not hist.empty:
             for date, row in hist.iterrows():
@@ -1968,7 +1968,7 @@ def asset_analysis_handler(event: dict) -> dict:
                     cf_quarterly_list.append(quarter_data)
                 cashflow_data["quarterly"] = cf_quarterly_list
         except Exception as cf_err:
-            print(f"Cashflow fetch error for {ticker_symbol}: {cf_err}")
+            print(f"Cashflow fetch error: {type(cf_err).__name__}")
             cashflow_data = {}
 
         # Fetch earnings and financials data
@@ -2001,7 +2001,7 @@ def asset_analysis_handler(event: dict) -> dict:
                     fin_quarterly_list.append(quarter_data)
                 financials_data["quarterly"] = fin_quarterly_list
         except Exception as fin_err:
-            print(f"Financials fetch error for {ticker_symbol}: {fin_err}")
+            print(f"Financials fetch error: {type(fin_err).__name__}")
             financials_data = {}
 
         # Fetch earnings data (simplified)
@@ -2020,7 +2020,7 @@ def asset_analysis_handler(event: dict) -> dict:
                     })
                 earnings_data = earnings_list[:20]  # Last 20 quarters (5 years)
         except Exception as earn_err:
-            print(f"Earnings fetch error for {ticker_symbol}: {earn_err}")
+            print(f"Earnings fetch error: {type(earn_err).__name__}")
             earnings_data = []
 
         # Fetch matching transactions
@@ -2059,7 +2059,7 @@ def asset_analysis_handler(event: dict) -> dict:
             "earnings": earnings_data
         })
     except Exception as e:
-        print(f"Asset analysis error for '{ticker_symbol}': {e}")
+        print(f"Asset analysis error: {type(e).__name__}")
         return _resp(500, {"error": "Failed to fetch asset analysis data"})
 
 
@@ -2093,7 +2093,7 @@ def favorites_handler(event: dict) -> dict:
             favorites = db.get_favorites(user_id)
             return _resp(200, {"favorites": favorites})
         except Exception as e:
-            print(f"Failed to get favorites for user {user_id}: {e}")
+            print(f"Failed to get favorites: {type(e).__name__}")
             return _resp(500, {"error": "Failed to fetch favorites"})
     
     elif method == "PUT":
@@ -2114,7 +2114,7 @@ def favorites_handler(event: dict) -> dict:
         except json.JSONDecodeError:
             return _resp(400, {"error": "Invalid JSON"})
         except Exception as e:
-            print(f"Failed to save favorites for user {user_id}: {e}")
+            print(f"Failed to save favorites: {type(e).__name__}")
             return _resp(500, {"error": "Failed to save favorites"})
     
     else:
@@ -2209,7 +2209,7 @@ def portfolios_handler(event: dict) -> dict:
                             )
                             dispatched_async = True
                         except Exception as async_exc:
-                            print(f"Async dispatch error: {async_exc}")
+                            print(f"Async dispatch error: {type(async_exc).__name__}")
 
                     if dispatched_async:
                         tx["recalculated"] = {"status": "dispatched_background", "fromDate": from_date}
@@ -2264,7 +2264,7 @@ def portfolios_handler(event: dict) -> dict:
                         )
                         dispatched_async = True
                     except Exception as async_exc:
-                        print(f"Async dispatch error: {async_exc}")
+                        print(f"Async dispatch error: {type(async_exc).__name__}")
 
                 if dispatched_async:
                     return _resp(200, {
@@ -2333,7 +2333,7 @@ def portfolios_handler(event: dict) -> dict:
                         "summaryUpdated": "dispatched_background",
                     })
                 except Exception as async_exc:
-                    print(f"Async dispatch error: {async_exc}")
+                    print(f"Async dispatch error: {type(async_exc).__name__}")
             try:
                 result = snapshots.recalculate_portfolio_snapshots_from_date(user_id, portfolio_id, from_date)
                 summary_updated = snapshots.recalculate_summary_snapshots_from_date(user_id, from_date)
@@ -2351,7 +2351,7 @@ def portfolios_handler(event: dict) -> dict:
             except Exception as e:
                 import traceback
                 err_trace = traceback.format_exc()
-                print("SNAPSHOTS ERROR:", err_trace)
+                print(f"SNAPSHOTS ERROR: {type(e).__name__}")
                 return _resp(500, {"error": str(e), "trace": err_trace})
         return _resp(405, {"error": f"Method {method} not allowed"})
 
@@ -2401,7 +2401,7 @@ def portfolios_handler(event: dict) -> dict:
             except Exception as e:
                 import traceback
                 err_trace = traceback.format_exc()
-                print(f"DRAWDOWN LAKES ERROR: {err_trace}")
+                print(f"DRAWDOWN LAKES ERROR: {type(e).__name__}")
                 return _resp(500, {"error": str(e), "trace": err_trace})
         return _resp(405, {"error": f"Method {method} not allowed"})
 
@@ -2603,7 +2603,7 @@ def _load_wallets_from_dynamo(user_id: str) -> dict[str, list[dict]] | None:
             name = p["name"]
             # Skip the legacy Emerytura portfolio
             if pid.lower() in EXCLUDED_IDS or name.lower() in EXCLUDED_NAMES:
-                print(f"Skipping excluded portfolio: {name} ({pid})")
+                print("Skipping excluded legacy portfolio")
                 continue
             items = portfolios.list_holdings(user_id, pid)
             result[name] = [
@@ -2618,7 +2618,7 @@ def _load_wallets_from_dynamo(user_id: str) -> dict[str, list[dict]] | None:
             ]
         return result if result else None
     except Exception as e:
-        print(f"DynamoDB holdings load failed, will use CSV fallback: {e}")
+        print(f"DynamoDB holdings load failed, will use CSV fallback: {type(e).__name__}")
         return None
 
 
@@ -2629,7 +2629,7 @@ def _load_wallets_from_csv() -> dict[str, list[dict]]:
         try:
             result[wallet_name] = parse_wallet_csv(csv_path)
         except Exception as e:
-            print(f"CSV parse error for {wallet_name}: {e}")
+            print(f"Wallet CSV parse error: {type(e).__name__}")
             result[wallet_name] = []
     return result
 
@@ -2745,7 +2745,7 @@ def roast_events_handler(event: dict) -> dict:
     except ValueError as e:
         return _resp(400, {"error": str(e)})
     except Exception as e:
-        print(f"roast_events_handler error: {e}")
+        print(f"roast_events_handler error: {type(e).__name__}")
         return _resp(500, {"error": "Internal server error"})
 def roast_report_handler(event: dict) -> dict:
     import roast_tracking
@@ -2760,7 +2760,7 @@ def roast_report_handler(event: dict) -> dict:
         report = roast_tracking.get_template_report(days=days)
         return _resp(200, report)
     except Exception as e:
-        print(f"roast_report_handler error: {e}")
+        print(f"roast_report_handler error: {type(e).__name__}")
         return _resp(500, {"error": "Internal server error"})
 
 
@@ -2798,7 +2798,7 @@ def monthly_wrap_recalculate_handler(event: dict) -> dict:
     except (ValueError, TypeError, UnicodeError) as exc:
         return _resp(400, {"error": str(exc)})
     except Exception as exc:
-        print(f"Monthly wrap recalculation unavailable: {exc}")
+        print(f"Monthly wrap recalculation unavailable: {type(exc).__name__}")
         return _resp(503, {"error": "Monthly wrap recalculation unavailable"})
 
 
@@ -2851,7 +2851,7 @@ def monthly_wraps_handler(event: dict) -> dict:
                     refreshed["is_live"] = True
                     item = refreshed
             except Exception as exc:
-                print(f"Error generating live wrap: {exc}")
+                print(f"Error generating live wrap: {type(exc).__name__}")
 
         if not item:
             return _resp(404, {"error": "Monthly audit not found", "period": period})
@@ -3100,12 +3100,12 @@ def handler(event, context):
             if user_id:
                 source_wallets = _load_wallets_from_dynamo(user_id) or {}
                 data_source = "dynamodb"
-                print(f"User {user_id[:8]}… — {len(source_wallets)} portfolios from DynamoDB")
+                print(f"Loaded {len(source_wallets)} portfolios from DynamoDB")
                 try:
                     for p in portfolios.list_portfolios(user_id):
                         portfolio_id_by_name[p.get("name", p["portfolioId"])] = p["portfolioId"]
                 except Exception as pe:
-                    print(f"Portfolio metadata load failed (non-fatal): {pe}")
+                    print(f"Portfolio metadata load failed (non-fatal): {type(pe).__name__}")
             else:
                 source_wallets = _load_wallets_from_csv()
                 data_source = "csv"
@@ -3316,7 +3316,7 @@ def handler(event, context):
                     cfs.sort(key=lambda x: x[0])
                     annual_return = round(portfolios.calculate_xirr(cfs), 4)
                 except Exception as e:
-                    print(f"XIRR error for {k}: {e}")
+                    print(f"Wallet XIRR error: {type(e).__name__}")
             wallet_summaries[k] = {"total": v["total"], "dailyPLN": v["dailyPLN"], "dailyPct": v["dailyPct"], "annualReturn": annual_return}
 
         summary_annual_return = 0.0
@@ -3326,7 +3326,7 @@ def handler(event, context):
                 all_cashflows.sort(key=lambda x: x[0])
                 summary_annual_return = round(portfolios.calculate_xirr(all_cashflows), 4)
             except Exception as e:
-                print(f"XIRR error for Summary: {e}")
+                print(f"Summary XIRR error: {type(e).__name__}")
 
         wallet_summaries["Summary"] = {
             "total":    summary["total"],
@@ -3355,7 +3355,7 @@ def handler(event, context):
                     if wallet_name != "Summary":
                         wallet_aths[wallet_name] = snapshots.get_portfolio_ath(user_id, pid)
             except Exception as err:
-                print(f"Snapshot/ATH load failed (non-fatal): {err}")
+                print(f"Snapshot/ATH load failed (non-fatal): {type(err).__name__}")
         ath_duration = perf_counter() - ath_started
 
         benchmark_live_prices = {}
@@ -3489,11 +3489,9 @@ def handler(event, context):
                             user_id, roast_data, summary.get("dailyPct"), roast_bm_pct
                         )
                     except Exception as track_err:
-                        print(f"Backend roast telemetry error (non-fatal): {track_err}")
+                        print(f"Backend roast telemetry error (non-fatal): {type(track_err).__name__}")
             except Exception as e:
-                import traceback
-                print(f"Roast generation failed (non-fatal): {e}")
-                traceback.print_exc()
+                print(f"Roast generation failed (non-fatal): {type(e).__name__}")
 
         payload["roastData"] = roast_data
 
@@ -3508,5 +3506,5 @@ def handler(event, context):
         return _resp(200, payload)
 
     except Exception as e:
-        print(f"FATAL: {e}")
+        print(f"FATAL: {type(e).__name__}")
         return _resp(500, {"error": str(e)})

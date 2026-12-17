@@ -881,7 +881,7 @@ def _refresh_mtd_monthly_wrap(user_id: str, snapshot_date: str) -> bool:
         wrap_generator.generate_monthly_wrap(user_id, snap_dt.year, snap_dt.month, is_email=False)
         return True
     except Exception as exc:
-        print(f"[snapshots] MTD wrap refresh failed for {user_id} ({snapshot_date}): {exc}")
+        print(f"[snapshots] MTD wrap refresh failed: {type(exc).__name__}")
         return False
 
 
@@ -1665,7 +1665,7 @@ def backfill_missing_xirr(user_id: str):
             continue
             
         first_affected = min(s["snapshotDate"] for s in affected)
-        print(f"Missing or stale XIRR for {user_id} / {pid} starting {first_affected}. Triggering recalculate.")
+        print("Missing or stale wallet XIRR. Triggering recalculate.")
         recalculate_snapshot_xirr_from_date(user_id, pid, first_affected)
 
     # 2. Backfill summary portfolio
@@ -1673,5 +1673,5 @@ def backfill_missing_xirr(user_id: str):
     summary_affected = [s for s in summary_snaps if _needs_xirr_backfill(s)]
     if summary_affected:
         first_affected = min(s["snapshotDate"] for s in summary_affected)
-        print(f"Missing or stale XIRR for {user_id} / summary starting {first_affected}. Triggering recalculate.")
+        print("Missing or stale summary XIRR. Triggering recalculate.")
         recalculate_snapshot_xirr_from_date(user_id, "summary", first_affected)
