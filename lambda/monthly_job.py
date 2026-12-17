@@ -78,7 +78,7 @@ def handler(event: dict, context) -> dict:
             processed += 1
             
         except Exception as e:
-            logger.error(f"Failed to generate monthly roast for {user_id}: {e}")
+            logger.error("Failed to generate monthly roast: %s", type(e).__name__)
             failed += 1
             
     logger.info(f"Finished monthly roasts. Processed: {processed}, Failed: {failed}")

@@ -86,13 +86,13 @@ def migrate_handler(event: dict) -> dict:
             portfolios.delete_portfolio(user_id, existing["portfolioId"])
             cleaned.append(existing["portfolioId"])
     if cleaned:
-        logger.info("Removed legacy portfolios for %s: %s", user_id, cleaned)
+        logger.info("Removed legacy portfolios")
 
     for wallet_name, csv_path in _MIGRATION_WALLETS.items():
         try:
             raw_holdings = parse_wallet_csv(csv_path)
         except Exception as e:
-            logger.error("Failed to parse CSV for %s: %s", wallet_name, e)
+            logger.error("Failed to parse wallet CSV: %s", type(e).__name__)
             results[wallet_name] = {"status": "error", "error": str(e)}
             continue
 
@@ -122,7 +122,7 @@ def migrate_handler(event: dict) -> dict:
                     rebuild=rebuild_history,
                 )
             except Exception as e:
-                logger.error("Failed to import history for %s: %s", wallet_name, e)
+                logger.error("Failed to import wallet history: %s", type(e).__name__)
                 results[wallet_name] = {"status": "error", "error": str(e)}
                 continue
 
@@ -130,7 +130,7 @@ def migrate_handler(event: dict) -> dict:
             synced_holdings = portfolios.replace_holdings_snapshots(user_id, portfolio_id, raw_holdings)
             imported_holdings = len(synced_holdings)
         except Exception as e:
-            logger.error("Failed to sync holdings for %s: %s", wallet_name, e)
+            logger.error("Failed to sync wallet holdings: %s", type(e).__name__)
             results[wallet_name] = {"status": "error", "error": str(e)}
             continue
 
@@ -139,7 +139,7 @@ def migrate_handler(event: dict) -> dict:
             "holdingsImported": imported_holdings,
             "history": history_result or {"status": "missing", "imported": 0, "skipped": 0},
         }
-        logger.info("Migrated %s: holdings=%d history=%s", wallet_name, imported_holdings, history_result or "missing")
+        logger.info("Migrated wallet: holdings=%d history_present=%s", imported_holdings, bool(history_result))
 
     for wallet_name, history_path in _HISTORY_ONLY_WALLETS.items():
         if not os.path.exists(history_path):
@@ -165,7 +165,7 @@ def migrate_handler(event: dict) -> dict:
             )
             rebuilt_holdings = portfolios.rebuild_holdings_from_transactions(user_id, portfolio_id)
         except Exception as e:
-            logger.error("Failed to import history for %s: %s", wallet_name, e)
+            logger.error("Failed to import wallet history: %s", type(e).__name__)
             results[wallet_name] = {"status": "error", "error": str(e)}
             continue
 
@@ -174,7 +174,7 @@ def migrate_handler(event: dict) -> dict:
             "holdingsImported": len(rebuilt_holdings),
             "history": history_result,
         }
-        logger.info("Migrated history-only wallet %s: history=%s", wallet_name, history_result)
+        logger.info("Migrated history-only wallet: history_present=%s", bool(history_result))
 
     return _resp(200, {
         "message": "Migration complete",

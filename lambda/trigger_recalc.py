@@ -336,10 +336,10 @@ def generate_previous_month_wraps(
                     if user_profile:
                         email_service.send_monthly_recap_email_if_enabled(user_profile, document)
                 except Exception as mail_exc:
-                    print(f"Monthly wrap email notification failed for {user_id}: {mail_exc}")
+                    print(f"Monthly wrap email notification failed: {type(mail_exc).__name__}")
             results.append({"userId": user_id, "period": document["period"], "status": "ok"})
         except Exception as exc:
-            print(f"Monthly wrap failed for {user_id}: {exc}")
+            print(f"Monthly wrap failed: {type(exc).__name__}")
             results.append({"userId": user_id, "period": previous_month_last_day.strftime("%Y-%m"), "status": "error", "error": str(exc)})
     return results
 
@@ -416,9 +416,9 @@ def run() -> list[dict]:
         try:
             result = sweep_user(user_id)
             results.append(result)
-            print(f"Sweep done for {user_id}: {result}")
+            print("Sweep completed")
         except Exception as exc:
-            print(f"Sweep failed for {user_id}: {exc}")
+            print(f"Sweep failed: {type(exc).__name__}")
 
     return results
 

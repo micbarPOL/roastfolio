@@ -610,7 +610,7 @@ def _resolve_daily_moves(wrap_document: dict) -> list[dict]:
                 if moves:
                     return moves
         except Exception as exc:
-            print(f"_resolve_daily_moves snapshot query fallback error: {exc}")
+            print(f"_resolve_daily_moves snapshot query fallback error: {type(exc).__name__}")
 
     journey = wrap_document.get("journey") or {}
     points = journey.get("points") or []
@@ -1622,7 +1622,7 @@ def send_monthly_recap_email(
         recipients = get_recipient_emails(user_profile)
 
     if not recipients:
-        logger.warning("No recipient emails available for user %s", user_profile.get("userId"))
+        logger.warning("No recipient emails available")
         return {"success": False, "error": "No recipient emails found"}
 
     from_email = os.environ.get("NOTIFICATION_FROM_EMAIL", DEFAULT_FROM_EMAIL)
@@ -1648,14 +1648,13 @@ def send_monthly_recap_email(
         )
         message_id = response.get("MessageId")
         logger.info(
-            "Recap email sent for user %s to %s recipients (MessageId: %s)",
-            user_profile.get("userId"),
+            "Recap email sent to %s recipients (MessageId: %s)",
             len(recipients),
             message_id,
         )
         return {"success": True, "message_id": message_id, "recipients": recipients}
     except ClientError as err:
-        logger.error("SES ClientError sending recap email: %s", err)
+        logger.error("SES ClientError sending recap email: %s", err.response.get("Error", {}).get("Code", "unknown"))
         raw_msg = str(err)
         error_code = err.response.get("Error", {}).get("Code", "")
         error_text = err.response.get("Error", {}).get("Message", raw_msg)
@@ -1678,7 +1677,7 @@ def send_monthly_recap_email(
             }
         return {"success": False, "error": raw_msg, "recipients": recipients}
     except Exception as exc:
-        logger.error("Unexpected error sending recap email: %s", exc)
+        logger.error("Unexpected error sending recap email: %s", type(exc).__name__)
         return {"success": False, "error": str(exc), "recipients": recipients}
 
 
@@ -1696,10 +1695,7 @@ def send_monthly_recap_email_if_enabled(
     enabled = bool(settings.get("emailNotifications") or settings.get("notifications"))
 
     if not enabled:
-        logger.info(
-            "Skipping automated recap email for user %s (notifications disabled)",
-            user_profile.get("userId") if isinstance(user_profile, dict) else "unknown",
-        )
+        logger.info("Skipping automated recap email (notifications disabled)")
         return {"success": False, "skipped": True, "reason": "Notifications disabled"}
 
     return send_monthly_recap_email(

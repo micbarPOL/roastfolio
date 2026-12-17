@@ -67,7 +67,8 @@
 #tab-statistics .bm-mobile-score { border-radius: var(--radius-sm); }
 #tab-statistics .stats-empty, #tab-statistics .stats-loading { padding: var(--space-5) 0; background: transparent; border: 0; border-radius: 0; color: var(--text-secondary); font-size: var(--fs-sm); line-height: 1.6; }
 #tab-statistics .statistics-pagination { display: flex; justify-content: end; align-items: center; gap: var(--space-3); margin-top: var(--space-3); color: var(--text-secondary); font-size: var(--fs-xs); }
-#tab-statistics .statistics-pagination button { min-width: var(--touch-min); min-height: var(--touch-min); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: transparent; color: var(--text-primary); cursor: pointer; }
+#tab-statistics .statistics-pagination button { display: inline-flex; align-items: center; justify-content: center; width: var(--touch-min); height: var(--touch-min); flex: 0 0 var(--touch-min); padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-surface-1); color: var(--text-primary); font-size: 24px; line-height: 1; cursor: pointer; }
+#tab-statistics .statistics-pagination button:disabled { color: var(--text-muted); border-color: var(--border-subtle); opacity: 1; cursor: default; }
 #tab-statistics button, #tab-statistics select, #tab-statistics summary { touch-action: manipulation; }
 #tab-statistics :focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
 @media (max-width: 1099px) {

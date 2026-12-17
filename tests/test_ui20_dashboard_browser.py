@@ -662,8 +662,10 @@ def test_statistics_lake_selection_has_its_own_dates_and_wallet_filters(open_pag
     assert not errors, errors
 
 
-def test_statistics_snapshot_pagination_and_empty_state(open_page):
-    page, errors = open_page(390, 844)
+@pytest.mark.parametrize("theme", THEMES)
+@pytest.mark.parametrize("width,height", VIEWPORTS)
+def test_statistics_snapshot_pagination_and_empty_state(open_page, width, height, theme):
+    page, errors = open_page(width, height, theme)
     page.evaluate("showTab('statistics'); _openAccordion('monthly-snap')")
     page.evaluate("""() => {
         const rows = Array.from({length:30}, (_, index) => ({date:`2026-10-${String(index+1).padStart(2,'0')}`, value:1000+index*10, investment:1000, unitPrice:100+index, xirr:.12}));
@@ -671,9 +673,21 @@ def test_statistics_snapshot_pagination_and_empty_state(open_page):
     }""")
     assert page.locator('#returns-table-wrap tbody tr:visible').count() == 12
     assert page.locator('#returns-table-wrap tbody tr').count() == 29
+    controls = page.locator('#returns-table-wrap .statistics-pagination')
+    assert controls.get_by_role('button', name='First page').is_disabled()
+    assert controls.get_by_role('button', name='Previous page').is_disabled()
+    assert [controls.get_by_role('button', name=name).inner_text() for name in ('First page', 'Previous page', 'Next page', 'Last page')] == ['«', '‹', '›', '»']
     page.locator('#returns-table-wrap button[aria-label="Next page"]').click()
     assert page.locator('#returns-table-wrap .statistics-pagination span').inner_text() == '2 / 3'
     assert page.locator('#returns-table-wrap tbody tr:visible').count() == 12
+    controls.get_by_role('button', name='Last page').click()
+    assert controls.locator('span').inner_text() == '3 / 3'
+    assert page.locator('#returns-table-wrap tbody tr:visible').count() == 5
+    assert controls.get_by_role('button', name='Last page').is_disabled()
+    assert controls.get_by_role('button', name='Next page').is_disabled()
+    controls.get_by_role('button', name='First page').click()
+    assert controls.locator('span').inner_text() == '1 / 3'
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     page.evaluate('renderMonthlySnapshotTable([], "daily")')
     assert page.locator('#returns-table-wrap .stats-empty').is_visible()
     assert page.locator('#returns-table-wrap .statistics-pagination').count() == 0
@@ -709,6 +723,16 @@ def test_transactions_redesign_retains_filters_pagination_and_mobile_context(ope
     assert 'page 2 of' in page.locator('#tx-page-status').inner_text()
     page.locator('#tx-page-prev').click()
     assert 'page 1 of' in page.locator('#tx-page-status').inner_text()
+    assert page.locator('#tx-page-first').is_disabled()
+    assert page.locator('#tx-page-prev').is_disabled()
+    assert [page.locator(f'#tx-page-{name}').inner_text() for name in ('first', 'prev', 'next', 'last')] == ['«', '‹', '›', '»']
+    page.locator('#tx-page-last').click()
+    assert page.locator('#tx-page-last').is_disabled()
+    assert page.locator('#tx-page-next').is_disabled()
+    assert not page.locator('#tx-page-first').is_disabled()
+    page.locator('#tx-page-first').click()
+    assert 'page 1 of' in page.locator('#tx-page-status').inner_text()
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
 
     page.locator('#btn-op').click()
     operation = page.locator('#op-checkboxes .op-pill').first

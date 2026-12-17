@@ -53,16 +53,24 @@ function _paginateStatisticsTable(wrap) {
     const controls = document.createElement('nav');
     controls.className = 'statistics-pagination';
     controls.setAttribute('aria-label', wrap.id === 'bm-cmp-wrap' ? 'Benchmark pages' : 'Snapshot pages');
+    const first = document.createElement('button');
     const previous = document.createElement('button');
     const next = document.createElement('button');
+    const last = document.createElement('button');
     const status = document.createElement('span');
-    previous.type = next.type = 'button';
+    first.type = previous.type = next.type = last.type = 'button';
+    first.textContent = '\u00ab';
     previous.textContent = '\u2039';
     next.textContent = '\u203a';
+    last.textContent = '\u00bb';
+    first.setAttribute('aria-label', 'First page');
     previous.setAttribute('aria-label', 'Previous page');
     next.setAttribute('aria-label', 'Next page');
+    last.setAttribute('aria-label', 'Last page');
+    first.title = 'First page';
     previous.title = 'Previous page';
     next.title = 'Next page';
+    last.title = 'Last page';
     status.setAttribute('aria-live', 'polite');
     const update = () => {
         const start = currentPage * pageSize;
@@ -70,13 +78,15 @@ function _paginateStatisticsTable(wrap) {
             const position = index < rows.length ? index : index - rows.length;
             row.hidden = position < start || position >= start + pageSize;
         });
-        previous.disabled = currentPage === 0;
-        next.disabled = currentPage === pages - 1;
+        first.disabled = previous.disabled = currentPage === 0;
+        last.disabled = next.disabled = currentPage === pages - 1;
         status.textContent = `${currentPage + 1} / ${pages}`;
     };
+    first.addEventListener('click', () => { currentPage = 0; update(); });
     previous.addEventListener('click', () => { currentPage = Math.max(0, currentPage - 1); update(); });
     next.addEventListener('click', () => { currentPage = Math.min(pages - 1, currentPage + 1); update(); });
-    controls.append(previous, status, next);
+    last.addEventListener('click', () => { currentPage = pages - 1; update(); });
+    controls.append(first, previous, status, next, last);
     wrap.append(controls);
     update();
 }

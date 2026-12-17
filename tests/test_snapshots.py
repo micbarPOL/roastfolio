@@ -78,6 +78,9 @@ class SnapshotTests(unittest.TestCase):
         self.patches = [
             patch.object(snapshots, "_table", return_value=self.table),
             patch.object(snapshots, "_now_iso", return_value="2026-05-12T00:05:00Z"),
+            patch.object(snapshots.db, "get_user", return_value={}),
+            patch.object(snapshots.portfolios, "list_all_transactions", return_value=[]),
+            patch.object(snapshots.portfolio_avco, "persist_portfolio_avco", return_value=None),
         ]
         for p in self.patches:
             p.start()

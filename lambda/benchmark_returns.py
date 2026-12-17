@@ -171,7 +171,7 @@ def _fetch_last_trading_day_closes_hourly(
             if not h.empty:
                 chunks.append(h)
         except Exception as exc:
-            print(f"[benchmark_returns] 60m chunk error for {ticker}: {exc}")
+            print(f"[benchmark_returns] 60m chunk error: {type(exc).__name__}")
         cur_end = cur_start - timedelta(days=1)
 
     if not chunks:

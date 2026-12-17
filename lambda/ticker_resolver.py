@@ -196,7 +196,7 @@ def lookup_openfigi_by_isin(isin: str, timeout: float = 4.0) -> list[dict[str, s
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             payload = json.loads(resp.read())
     except Exception as err:
-        print(f"[ticker_resolver] OpenFIGI lookup failed for {code}: {err}")
+        print(f"[ticker_resolver] OpenFIGI lookup failed: {type(err).__name__}")
         return []
 
     if not isinstance(payload, list) or not payload:
