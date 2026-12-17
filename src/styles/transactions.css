@@ -142,9 +142,9 @@
 #tab-transactions .tx-ledger .tx-save-btn, #tab-transactions .tx-ledger .tx-cancel-btn, #tab-transactions .tx-ledger .tx-edit-btn { min-height: var(--touch-min); padding: var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--accent-primary); box-shadow: none; font-size: var(--fs-xs); cursor: pointer; }
 #tab-transactions .tx-ledger .tx-cancel-btn { color: var(--text-secondary); }
 #tab-transactions .tx-mobile-edit-row td { position: static !important; padding: var(--space-3) !important; background: var(--bg-surface-1) !important; }
-#tab-transactions .tx-pagination { display: flex; justify-content: end; align-items: center; gap: var(--space-3); padding-top: var(--space-3); color: var(--text-secondary); font-size: var(--fs-xs); }
-#tab-transactions .tx-page-btn { display: inline-flex; align-items: center; justify-content: center; min-width: var(--touch-min); min-height: var(--touch-min); padding: var(--space-2); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: transparent; color: var(--text-primary); cursor: pointer; }
-#tab-transactions .tx-page-btn:disabled { opacity: .4; cursor: default; }
+#tab-transactions .tx-pagination { display: flex; flex-wrap: wrap; justify-content: end; align-items: center; gap: var(--space-3); padding-top: var(--space-3); color: var(--text-secondary); font-size: var(--fs-xs); }
+#tab-transactions .tx-page-btn { display: inline-flex; align-items: center; justify-content: center; width: var(--touch-min); height: var(--touch-min); flex: 0 0 var(--touch-min); padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-surface-1); color: var(--text-primary); font-size: 24px; line-height: 1; cursor: pointer; }
+#tab-transactions .tx-page-btn:disabled { color: var(--text-muted); border-color: var(--border-subtle); opacity: 1; cursor: default; }
 #tab-transactions .tx-filter-empty { text-align: center; padding: var(--space-6) 0; background: transparent !important; border: 0 !important; box-shadow: none !important; }
 #tab-transactions .tx-filter-empty .empty-state-icon { display: block; color: var(--text-secondary); }
 #tab-transactions .tx-filter-empty .empty-state-icon svg { width: 30px; height: 30px; }
@@ -154,6 +154,7 @@
 #tab-transactions button, #tab-transactions input, #tab-transactions summary { touch-action: manipulation; }
 @media (max-width: 1099px) { #tab-transactions .cal-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 767px) {
+    #tab-transactions .tx-page-status { flex-basis: 100%; order: -1; text-align: right; }
     #tab-transactions { padding: var(--space-4) var(--space-3); }
     #tab-transactions .tx-page-heading { align-items: start; flex-direction: column; }
     #tab-transactions h1 { font-size: 28px; }
