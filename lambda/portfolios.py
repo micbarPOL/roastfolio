@@ -245,7 +245,7 @@ def delete_portfolio(user_id: str, portfolio_id: str) -> bool:
         import snapshots
         snapshots.delete_portfolio_history(user_id, portfolio_id)
     except Exception as e:
-        print(f"Snapshot cleanup skipped for {portfolio_id}: {e}")
+        print(f"Snapshot cleanup skipped: {type(e).__name__}")
     return True
 
 
@@ -271,7 +271,7 @@ def clear_portfolio_ledger(user_id: str, portfolio_id: str) -> None:
         import snapshots
         snapshots.delete_portfolio_history(user_id, portfolio_id)
     except Exception as e:
-        print(f"Snapshot cleanup skipped for {portfolio_id}: {e}")
+        print(f"Snapshot cleanup skipped: {type(e).__name__}")
 
 
 # ── Holdings snapshots ────────────────────────────────────────────────────────

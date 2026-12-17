@@ -16,6 +16,7 @@ if str(LAMBDA_DIR) not in sys.path:
     sys.path.insert(0, str(LAMBDA_DIR))
 
 import handler  # noqa: E402
+import observability  # noqa: E402
 
 
 class PortfolioHandlerTests(unittest.TestCase):
@@ -630,6 +631,7 @@ def test_fallback_display_is_logged_with_selection_context(monkeypatch):
 
 
 def test_widget_cache_miss_fallback_emits_stage_metric_without_yahoo(monkeypatch, capsys):
+    monkeypatch.setattr(observability, "_DETAIL_METRICS", True)
     monkeypatch.setattr(handler, "load_widget_cache", lambda: {})
     monkeypatch.setattr(handler, "load_s3_cache", lambda: {})
     monkeypatch.setattr(handler, "WALLETS", {})

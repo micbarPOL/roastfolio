@@ -1,8 +1,8 @@
 # Roastfolio Release Numbering & Versioning Policy
 
 **Owner:** TOMINEX  
-**Current Release:** `15.20.1`
-*Target Release Numbering Standard — v15.20.1*
+**Current Release:** `15.21.0`
+*Target Release Numbering Standard — v15.21.0*
 
 ---
 
@@ -52,7 +52,9 @@ A Service release increment indicates **defect corrections, stability fixes, or 
 
 ## 3. Active Release State
 
-* **Current Active Release:** `15.20.1`
+* **Current Active Release:** `15.21.0`
+  * **Minor 21:** Added first/last page controls and visible pagination arrows in Statistics and Transactions. Reduced CloudWatch costs using standard structured logs by default, stack-scoped retention and a production API 5xx alarm; detailed EMF remains opt-in.
+* **Previous Active Release:** `15.20.1`
   * **Service 1:** Restored markers for each new all-time high on the History value chart, with a legend and tooltip identifying new records.
 * **Previous Active Release:** `15.20.0`
   * **Minor 20:** Redesigned the Sign In experience with Roastfolio branding, an animated espresso/candlestick illustration and responsive theme-aware styling. Preserved existing Cognito login, signup, verification and password-reset flows.

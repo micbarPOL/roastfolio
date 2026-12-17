@@ -12,6 +12,7 @@ from typing import Any, Callable
 
 
 _ENVIRONMENT = os.environ.get("APP_ENV", "unknown")
+_DETAIL_METRICS = os.environ.get("OBSERVABILITY_MODE", "standard").lower() == "detailed"
 _COLD_START = True
 _DYNAMODB_METHODS = {
     "delete_item", "get_item", "put_item", "query", "scan", "update_item",
@@ -19,6 +20,12 @@ _DYNAMODB_METHODS = {
 
 
 def _emit(namespace: str, dimensions: list[list[str]], values: dict[str, tuple[float, str]], fields: dict[str, Any]) -> None:
+    if not _DETAIL_METRICS:
+        if namespace != "Roastfolio/API" and not fields.get("Error"):
+            return
+        payload = {**fields, **{name: value for name, (value, _) in values.items()}}
+        print(json.dumps(payload, separators=(",", ":"), default=str))
+        return
     metrics = [{"Name": name, "Unit": unit} for name, (_, unit) in values.items()]
     payload = {
         "_aws": {

@@ -232,8 +232,12 @@ function renderTable() {
     }
     const prevPage = document.getElementById('tx-page-prev');
     const nextPage = document.getElementById('tx-page-next');
+    const firstPage = document.getElementById('tx-page-first');
+    const lastPage = document.getElementById('tx-page-last');
+    if (firstPage) firstPage.disabled = _txCurrentPage === 0;
     if (prevPage) prevPage.disabled = _txCurrentPage === 0;
     if (nextPage) nextPage.disabled = _txCurrentPage >= pageCount - 1;
+    if (lastPage) lastPage.disabled = _txCurrentPage >= pageCount - 1;
     if (!filtered.length) {
         tbody.innerHTML = `<tr><td colspan="9" style="padding:18px;text-align:center;color:#94a3b8">No transactions match the current filters.</td></tr>`;
     } else {
@@ -744,12 +748,20 @@ function bindFilterEvents() {
     document.getElementById('tx-empty-clear')?.addEventListener('click', () => {
         document.getElementById('tx-clear-filters')?.click();
     });
+    document.getElementById('tx-page-first')?.addEventListener('click', () => {
+        _txCurrentPage = 0;
+        renderTable();
+    });
     document.getElementById('tx-page-prev')?.addEventListener('click', () => {
         _txCurrentPage = Math.max(0, _txCurrentPage - 1);
         renderTable();
     });
     document.getElementById('tx-page-next')?.addEventListener('click', () => {
         _txCurrentPage += 1;
+        renderTable();
+    });
+    document.getElementById('tx-page-last')?.addEventListener('click', () => {
+        _txCurrentPage = Math.max(0, Math.ceil(applyFilters().length / _txPageSize) - 1);
         renderTable();
     });
 }
