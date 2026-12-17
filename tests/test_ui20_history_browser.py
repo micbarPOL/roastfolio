@@ -106,6 +106,50 @@ def test_overview_hero_range_wallet_and_return_toggles(open_history):
     assert page.locator("#history-benchmark-series").is_visible()
 
 
+@pytest.mark.parametrize("theme", ["dark", "light"])
+@pytest.mark.parametrize("width,height", [(1440, 900), (390, 844)])
+def test_value_chart_marks_every_new_all_time_high(open_history, width, height, theme):
+    page, errors = open_history(width, height, theme)
+    result = page.evaluate("""() => {
+        const history = _sortSnapshotsAscending([
+            {snapshotDate:'2025-01-01', portfolioValue:100, investmentValue:90},
+            {snapshotDate:'2025-01-02', portfolioValue:80, investmentValue:90},
+            {snapshotDate:'2025-01-03', portfolioValue:120, investmentValue:90},
+            {snapshotDate:'2025-01-04', portfolioValue:120, investmentValue:90},
+            {snapshotDate:'2025-01-05', portfolioValue:130, investmentValue:90}
+        ]);
+        const render = rows => {
+            _makeLineChart('investmentChart', rows, false, null, history);
+            const chart = _historyCharts.investmentChart;
+            return {points: chart.getDatasetMeta(0).data.map(point => ({
+                radius: point.options.radius,
+                style: point.options.pointStyle,
+                x: point.x,
+                y: point.y
+            })), tooltip: rows.map((row, index) => chart.options.plugins.tooltip.callbacks.afterBody([{dataIndex: index}]))};
+        };
+        const full = render(history);
+        const filtered = render(history.slice(1));
+        const wallet = _sortSnapshotsAscending([
+            {snapshotDate:'2025-01-01', portfolioValue:40, investmentValue:35},
+            {snapshotDate:'2025-01-02', portfolioValue:50, investmentValue:35},
+            {snapshotDate:'2025-01-03', portfolioValue:45, investmentValue:35}
+        ]);
+        _makeLineChart('investmentChart', wallet, false, null, wallet);
+        const walletRadii = _historyCharts.investmentChart.getDatasetMeta(0).data.map(point => point.options.radius);
+        return {full, filtered, walletRadii};
+    }""")
+    assert [point["radius"] for point in result["full"]["points"]] == [5, 0, 5, 0, 5]
+    assert [point["radius"] for point in result["filtered"]["points"]] == [0, 5, 0, 5]
+    assert result["walletRadii"] == [5, 5, 0]
+    assert all(point["style"] == "star" for point in result["full"]["points"])
+    assert all(isinstance(point["x"], (int, float)) and isinstance(point["y"], (int, float)) for point in result["full"]["points"])
+    assert result["filtered"]["tooltip"][0].startswith("ATH at Date:")
+    assert result["filtered"]["tooltip"][1].startswith("New ATH:")
+    assert page.locator(".hx-legend li").filter(has_text="New ATH").is_visible()
+    assert not errors, errors
+
+
 def test_history_benchmark_rejects_corrupt_wig_and_keeps_real_returns(open_history):
     page, _ = open_history()
     result = page.evaluate("""() => ({
@@ -191,9 +235,42 @@ def test_daily_chart_is_scatter_and_stats_update(open_history):
     assert page.locator("#dailyChangeChart").get_attribute("data-chart-kind") == "scatter"
     assert page.locator(".hx-daily-wrapper").get_attribute("data-chart-kind") == "scatter"
     assert "Average" in page.locator("#history-daily-stats").inner_text()
+    chart_data = page.evaluate("""() => {
+        const chart = _historyCharts.dailyChangeChart;
+        return chart.data.datasets.slice(0, 1).map(dataset => ({
+            points: dataset.data.filter(point => point && Number.isFinite(point.y)).length,
+            pixels: chart.getDatasetMeta(0).data.filter(point => Number.isFinite(point.x) && point.x >= chart.chartArea.left && point.x <= chart.chartArea.right).length,
+            area: chart.chartArea.width
+        }))[0];
+    }""")
+    assert chart_data["points"] > 0, chart_data
+    assert chart_data["pixels"] > 0, chart_data
+    assert chart_data["area"] > 0, chart_data
     page.locator('[data-history-daily-mode="pln"]').click()
     page.wait_for_function("() => document.querySelector('[data-history-daily-mode=\"pln\"]')?.getAttribute('aria-selected') === 'true'")
     assert "PLN" in page.locator("#history-daily-stats").inner_text()
+    assert page.evaluate("""() => {
+        const chart = _historyCharts.dailyChangeChart;
+        return chart.data.datasets[0].data.some(point => point && Number.isFinite(point.y))
+            && chart.getDatasetMeta(0).data.some(point => Number.isFinite(point.x)
+                && point.x >= chart.chartArea.left && point.x <= chart.chartArea.right);
+    }""")
+    page.locator('[data-history-range="1M"]').click()
+    page.wait_for_function("() => document.querySelector('[data-history-range=\"1M\"]')?.getAttribute('aria-selected') === 'true'")
+    page.wait_for_function("""() => {
+        const chart = _historyCharts.dailyChangeChart;
+        return chart && chart.data.datasets[0].data.some(point => point && Number.isFinite(point.y));
+    }""")
+    for mode in ('pct', 'pln'):
+        if mode == 'pln':
+            page.locator('[data-history-daily-mode="pln"]').click()
+            page.wait_for_function("() => document.querySelector('[data-history-daily-mode=\"pln\"]')?.getAttribute('aria-selected') === 'true'")
+        assert page.evaluate("""() => {
+            const chart = _historyCharts.dailyChangeChart;
+            return chart.data.datasets[0].data.some(point => point && Number.isFinite(point.y))
+                && chart.getDatasetMeta(0).data.some(point => Number.isFinite(point.x)
+                    && point.x >= chart.chartArea.left && point.x <= chart.chartArea.right);
+        }"""), mode
 
 
 def test_summaries_poster_navigator_headline_and_invite(open_history):

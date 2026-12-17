@@ -83,3 +83,19 @@
       - Live walkthrough using an actual company's annual/quarterly filing (e.g. XTB or Dino Polska on GPW / Apple or Microsoft globally): locating numbers in the raw PDF/Excel, computing the key ratios by hand, and interpreting competitive advantage / moat.
     - **5. Financial Red Flags & Sanity Checks**:
       - Warning signs: Divergence between Net Profit and Operating Cash Flow, aggressive capitalization of expenses, deteriorating operating margins, customer/supplier concentration, and imminent debt refinancing walls.
+
+- [ ] **Analysis Screen Screener / Overview Table (Holdings & Favorites)**:
+  - **Goal**: Display a comparison table of the user's existing holdings and favorites on the Analysis screen before picking a single holding, so key fundamentals and performance can be scanned and sorted at a glance.
+  - **Columns**:
+    - Market Cap
+    - Revenue with YoY change (%)
+    - Net Profit with YoY change (%)
+    - P/E
+    - EV / EBITDA
+    - ROE
+    - ROA
+    - Gross Margin
+    - Operating Margin
+    - Net Profit Margin
+    - Return 1Y
+    - Return 1M

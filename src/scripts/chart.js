@@ -525,7 +525,11 @@ function _makeLineChart(canvasId, data, compact, athInfo = null, activeRows = nu
             borderColor: _cssVar('--accent-primary', '#2b88cf'),
             backgroundColor: 'rgba(43, 136, 207, 0.14)',
             borderWidth: compact ? 1.5 : 2.5,
-            pointRadius: 0,
+            pointStyle: canvasId === 'investmentChart' ? 'star' : 'circle',
+            pointRadius: context => canvasId === 'investmentChart' && data[context.dataIndex]?.isAthPeak ? 5 : 0,
+            pointBackgroundColor: _cssVar('--color-success', '#10b981'),
+            pointBorderColor: _cssVar('--bg-canvas', '#090f18'),
+            pointBorderWidth: 1,
             pointHoverRadius: 4,
             tension: 0.15,
             fill: true,
@@ -567,7 +571,8 @@ function _makeLineChart(canvasId, data, compact, athInfo = null, activeRows = nu
                             const index = items[0].dataIndex;
                             const row = data[index];
                             if (row && row.runningAth) {
-                                return 'ATH at Date: ' + Number(row.runningAth).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' PLN';
+                                const label = row.isAthPeak ? 'New ATH' : 'ATH at Date';
+                                return label + ': ' + Number(row.runningAth).toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' PLN';
                             }
                             return '';
                         }

@@ -241,11 +241,11 @@ function renderTable() {
             const valueTone = r.value >= 0 ? 'tx-value-positive' : 'tx-value-negative';
             const editable = Boolean(r.transactionId && r.portfolioId && !r.automatic);
             const isEditing = editable && r.transactionId === _editingTxId;
-            
+
             const stockDisabled = isEditing && !isCashTransactionRow(r) ? '' : 'disabled';
             const quantityDisabled = isEditing && requiresQuantity(r) ? '' : 'disabled';
             const numericDisabled = isEditing && !isCashTransactionRow(r) ? '' : 'disabled';
-            
+
             let actionHtml = '';
             if (editable) {
                 if (isEditing) {
@@ -628,12 +628,12 @@ function bindFilterEvents() {
         togglePopup('pop-date');
         e.stopPropagation();
     });
-    document.getElementById('f-date-from')?.addEventListener('change', function() {
+    document.getElementById('f-date-from')?.addEventListener('change', function () {
         _fDateFrom = this.value;
         updateDateBtn();
         renderTable();
     });
-    document.getElementById('f-date-to')?.addEventListener('change', function() {
+    document.getElementById('f-date-to')?.addEventListener('change', function () {
         _fDateTo = this.value;
         updateDateBtn();
         renderTable();
@@ -658,11 +658,11 @@ function bindFilterEvents() {
         const startOfWeek = new Date(now.setDate(diff));
         const endOfWeek = new Date(startOfWeek);
         endOfWeek.setDate(startOfWeek.getDate() + 6);
-        
+
         const tzOffset = startOfWeek.getTimezoneOffset() * 60000;
         const startStr = (new Date(startOfWeek.getTime() - tzOffset)).toISOString().split('T')[0];
         const endStr = (new Date(endOfWeek.getTime() - tzOffset)).toISOString().split('T')[0];
-        
+
         _fDateFrom = startStr;
         _fDateTo = endStr;
         const from = document.getElementById('f-date-from');
@@ -701,13 +701,13 @@ function bindFilterEvents() {
         togglePopup('pop-op');
         e.stopPropagation();
     });
-    document.getElementById('f-asset')?.addEventListener('input', function() {
+    document.getElementById('f-asset')?.addEventListener('input', function () {
         _fAsset = this.value.toLowerCase();
         renderTable();
     });
     document.getElementById('f-asset')?.addEventListener('click', e => e.stopPropagation());
-    
-    document.getElementById('f-wallet')?.addEventListener('input', function() {
+
+    document.getElementById('f-wallet')?.addEventListener('input', function () {
         _fWallet = this.value.toLowerCase();
         renderTable();
     });
@@ -983,7 +983,7 @@ function initCalendar(rows) {
         `<button class="cal-year-btn${year === activeYear ? ' active' : ''}" data-year="${year}">${year}</button>`
     ).join('');
     tabContainer.querySelectorAll('.cal-year-btn').forEach(btn => {
-        btn.addEventListener('click', function() {
+        btn.addEventListener('click', function () {
             activeYear = this.dataset.year;
             tabContainer.querySelectorAll('.cal-year-btn').forEach(node => node.classList.remove('active'));
             this.classList.add('active');
@@ -1075,8 +1075,8 @@ function openDayModal(dateStr, rows) {
                 </tr></thead>
                 <tbody>
                     ${dayRows.map((row, i) => {
-                        const valueColor = row.value >= 0 ? '#34d399' : '#f87171';
-                        return `<tr style="background:${i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.02)'}">
+            const valueColor = row.value >= 0 ? '#34d399' : '#f87171';
+            return `<tr style="background:${i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.02)'}">
                             <td>${opBadge(row.operation)}</td>
                             <td>${row.asset}</td>
                             <td>${row.wallet || '—'}</td>
@@ -1085,7 +1085,7 @@ function openDayModal(dateStr, rows) {
                             <td style="text-align:right;color:#94a3b8">${row.commission ? fmtNum(row.commission) : '—'}</td>
                             <td style="text-align:right;font-weight:600;color:${valueColor}">${fmtNum(row.value)}</td>
                         </tr>`;
-                    }).join('')}
+        }).join('')}
                 </tbody>
             </table>`;
     }
