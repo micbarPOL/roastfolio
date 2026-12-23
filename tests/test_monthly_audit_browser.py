@@ -588,6 +588,61 @@ def test_localhost_demo_month_schema_and_screenshots(page):
         assert item["ath_value_pln"] == pytest.approx(opening_value)
     page.evaluate("initMonthlyAudit(true)")
     assert page.locator(".ma-target-percent").inner_text() == "122%"
+
+
+@pytest.mark.parametrize("width", [390, 1440])
+@pytest.mark.parametrize("theme", ["dark", "light"])
+def test_yearly_audit_render_interaction_privacy_and_responsive(page, width, theme):
+    page.set_viewport_size({"width": width, "height": 900})
+    page.evaluate("theme => document.documentElement.dataset.theme = theme", theme)
+    page.evaluate("""() => {
+        const root = document.querySelector('#monthly-audit-root');
+        root.innerHTML = YearlyAudit.render(yearlyFixture);
+        YearlyAudit.bind(root, yearlyFixture);
+    }""")
+    report = page.locator('[data-field="yearly-audit-report"]')
+    assert report.is_visible()
+    assert "year to date through 30 Sept 2025" in report.locator(".ya-kicker").inner_text()
+    assert "Partial-year result" in report.inner_text()
+    assert "Unavailable" in report.inner_text()
+    assert report.locator(".ya-month-buttons button").count() == 3
+    assert report.locator('[data-month-index="1"]').get_attribute("aria-disabled") == "true"
+    report.locator('[data-month-index="0"]').click()
+    assert "+2.10% time-weighted return" in report.locator('[data-field="month-readout"]').inner_text()
+    assert "2,000 PLN" in report.locator(".ya-trading").inner_text()
+    assert "1.10 pp" in report.locator(".ya-benchmark").inner_text()
+    assert "SECRET" not in report.inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    report.get_by_role("button", name="Create a private yearly summary poster").click()
+    dialog = report.locator(".ya-poster-dialog")
+    assert dialog.is_visible()
+    pixels = dialog.locator("canvas").evaluate("c => [...c.getContext('2d').getImageData(10,10,1,1).data]")
+    assert pixels[:3] != [0, 0, 0]
+    assert "ABC" not in dialog.inner_text() and "1,200 PLN" not in dialog.inner_text()
+
+
+def test_yearly_type_switch_fetches_report_and_handles_missing_year(page):
+    page.evaluate("""() => {
+        window.yearlyRequests = [];
+        window.fetch = async url => {
+            window.yearlyRequests.push(String(url));
+            const status = String(url).includes('year=2024') ? 404 : 200;
+            const year = Number(new URL(String(url), location.href).searchParams.get('year'));
+            const item = {...yearlyFixture, year};
+            return new Response(JSON.stringify(status === 200 ? {item} : {error: 'not found'}), {
+                status, headers: {'Content-Type': 'application/json'}
+            });
+        };
+    }""")
+    page.get_by_role("tab", name="Yearly").click()
+    page.locator('[data-field="yearly-audit-report"]').wait_for()
+    assert page.locator('[data-field="yearly-audit-report"]').get_attribute("data-year") == "2026"
+    assert "year=2026" in page.evaluate("yearlyRequests[0]")
+    page.evaluate("selectYearlyAuditYear(2024)")
+    page.get_by_text("No yearly report for 2024").wait_for()
+    assert not page.locator(".monthly-audit-loading").is_visible()
+    page.get_by_role("tab", name="Monthly").click()
+    assert page.locator(".monthly-audit-card").count() == 7
     output = ROOT / "tmp"
     output.mkdir(exist_ok=True)
     for period in ["2026-06", "2026-07", "2026-08"]:

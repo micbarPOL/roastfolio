@@ -25,6 +25,33 @@ Missing dated history shows unavailable text, never a nominal-value fallback.
 The keyboard-operable scrubber reads actual stored dates and values, including
 “No data”. Deposits and withdrawals do not affect chart geometry.
 
+## Annual audit: calendar story with explicit gaps
+
+`GET /monthly-wraps?year=YYYY` returns a `YEARLY_AUDIT` document stored under
+`WRAP#YEAR#YYYY`. Historical documents are cached; the current year is refreshed
+daily or with `refresh=1`. A year with insufficient dated observations returns
+404. The selected year comes from the active monthly period when switching views.
+
+The annual contract contains `overall_twr_pct`, nominal-change and external-flow
+amounts, `as_of_date` and `is_partial`; `monthly_returns` has one row per calendar
+month through that date, with null performance preserved; and `quarterly_returns`
+uses the same dated unit-price method. Monthly and quarterly percentages compound
+and are not summed. `drawdown_series` contains observed dates only. No interpolation
+or zero fill is performed.
+
+`asset_contributions` is in nominal PLN and includes a cash/unattributed residual
+when needed to reconcile to nominal change. It is not a percentage-return ranking.
+`trading_activity` reports BUY + SELL volume separately from investment return.
+`journey` and `market_context` retain native benchmark currencies and actual quote
+dates; `story.benchmark_spread_pp` is the selected comparison in percentage points.
+`comparison_years` uses the same month/day cutoff for YTD comparisons and labels
+partial rows. `story` contains deterministic, curated text derived only from these
+facts; no generative model or inferred market cause is used.
+
+The annual poster is drawn locally and contains percentage return/drawdown and the
+ATH count only. It does not include identity, holdings, portfolio value, cash flows
+or contribution amounts.
+
 Benchmark returns are explicitly in their native currency, not converted to PLN.
 MSCI World is a proxy; the IWDA listing is quoted in EUR, not fund-base USD.
 Deepest drawdown, month-end drawdown and its change remain compact metrics;

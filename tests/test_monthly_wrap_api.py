@@ -66,6 +66,73 @@ def test_monthly_wrap_api_rejects_invalid_period():
     assert response["statusCode"] == 400
 
 
+def test_yearly_wrap_api_generates_and_returns_authenticated_year():
+    table = _WrapTable()
+    generated = {"PK": "USER#user-1", "SK": "WRAP#YEAR#2025", "report_type": "YEARLY_AUDIT", "year": 2025}
+    event = {
+        "httpMethod": "GET",
+        "path": "/monthly-wraps",
+        "requestContext": {"authorizer": {"claims": {"sub": "user-1"}}},
+        "queryStringParameters": {"year": "2025"},
+    }
+    with patch.object(handler.boto3, "resource", return_value=_DynamoResource(table)), \
+         patch("wrap_generator.generate_yearly_wrap", return_value=generated) as generate:
+        response = handler.monthly_wraps_handler(event)
+    assert response["statusCode"] == 200
+    assert json.loads(response["body"])["item"]["report_type"] == "YEARLY_AUDIT"
+    assert table.keys == [{"PK": "USER#user-1", "SK": "WRAP#YEAR#2025"}]
+    generate.assert_called_once_with("user-1", 2025)
+
+
+def test_yearly_wrap_api_returns_cached_historical_report():
+    cached = {"PK": "USER#user-1", "SK": "WRAP#YEAR#2024", "report_type": "YEARLY_AUDIT", "year": 2024}
+    table = _WrapTable(cached)
+    event = {
+        "httpMethod": "GET",
+        "path": "/monthly-wraps",
+        "requestContext": {"authorizer": {"claims": {"sub": "user-1"}}},
+        "queryStringParameters": {"year": "2024"},
+    }
+    with patch.object(handler.boto3, "resource", return_value=_DynamoResource(table)), \
+         patch("wrap_generator.generate_yearly_wrap", side_effect=AssertionError("cached year should not regenerate")):
+        response = handler.monthly_wraps_handler(event)
+    assert response["statusCode"] == 200
+    assert json.loads(response["body"])["item"]["year"] == 2024
+
+
+def test_yearly_wrap_api_refreshes_cached_current_year_when_requested():
+    now = handler.datetime.now(handler.timezone.utc)
+    year = now.year
+    cached = {
+        "PK": "USER#user-1", "SK": f"WRAP#YEAR#{year}", "report_type": "YEARLY_AUDIT",
+        "year": year, "generated_at": now.strftime("%Y-%m-%dT00:00:00Z"),
+    }
+    generated = {**cached, "overall_twr_pct": Decimal("4.2"), "generated_at": "fresh"}
+    table = _WrapTable(cached)
+    event = {
+        "httpMethod": "GET", "path": "/monthly-wraps",
+        "requestContext": {"authorizer": {"claims": {"sub": "user-1"}}},
+        "queryStringParameters": {"year": str(year), "refresh": "1"},
+    }
+    with patch.object(handler.boto3, "resource", return_value=_DynamoResource(table)), \
+         patch("wrap_generator.generate_yearly_wrap", return_value=generated) as generate:
+        response = handler.monthly_wraps_handler(event)
+    assert response["statusCode"] == 200
+    assert json.loads(response["body"])["item"]["generated_at"] == "fresh"
+    generate.assert_called_once_with("user-1", year)
+
+
+def test_yearly_wrap_api_rejects_invalid_year():
+    event = {
+        "httpMethod": "GET",
+        "path": "/monthly-wraps",
+        "requestContext": {"authorizer": {"claims": {"sub": "user-1"}}},
+        "queryStringParameters": {"year": "next"},
+    }
+    response = handler.monthly_wraps_handler(event)
+    assert response["statusCode"] == 400
+
+
 def test_monthly_wrap_api_authenticates_via_bearer_header_when_authorizer_absent():
     import base64
     table = _WrapTable({

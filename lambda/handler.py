@@ -2813,16 +2813,42 @@ def monthly_wraps_handler(event: dict) -> dict:
     from boto3.dynamodb.conditions import Key
 
     period = str(_query_value(event, "period", "") or "").strip()
+    year_value = str(_query_value(event, "year", "") or "").strip()
+    if period and year_value:
+        return _resp(400, {"error": "specify either period or year"})
     if period and not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", period):
         return _resp(400, {"error": "period must use YYYY-MM format"})
+    if year_value and not re.fullmatch(r"\d{4}", year_value):
+        return _resp(400, {"error": "year must use YYYY format"})
 
     table_name = os.environ.get("WRAPS_TABLE", os.environ.get("DIARY_TABLE", "roastfolio-diary"))
     table = instrument_table(boto3.resource("dynamodb").Table(table_name))
     partition_key = f"USER#{user_id}"
 
+    if year_value:
+        year = int(year_value)
+        now = datetime.now(timezone.utc)
+        if year < 2000 or year > now.year:
+            return _resp(400, {"error": "year is outside the supported range"})
+        refresh = str(_query_value(event, "refresh", "") or "").strip().lower() in ("1", "true", "yes")
+        item = table.get_item(Key={"PK": partition_key, "SK": f"WRAP#YEAR#{year:04d}"}).get("Item")
+        generated_today = bool(item and str(item.get("generated_at") or "").startswith(now.date().isoformat()))
+        if item and not refresh and (year < now.year or generated_today):
+            return _resp(200, {"item": item})
+        try:
+            import wrap_generator
+            item = wrap_generator.generate_yearly_wrap(user_id, year)
+        except ValueError as exc:
+            if "not enough" in str(exc).lower():
+                return _resp(404, {"error": "Yearly audit not found", "year": year})
+            return _resp(400, {"error": str(exc)})
+        except Exception as exc:
+            print(f"Yearly wrap generation failed: {type(exc).__name__}")
+            return _resp(503, {"error": "Yearly wrap generation unavailable"})
+        return _resp(200, {"item": item})
+
     if period:
         item = None
-        from datetime import datetime, timezone
         current_date = datetime.now(timezone.utc)
         is_current_month = period == current_date.strftime("%Y-%m")
         refresh_flag = str(_query_value(event, "refresh", "") or "").strip().lower() in ("1", "true", "yes")
