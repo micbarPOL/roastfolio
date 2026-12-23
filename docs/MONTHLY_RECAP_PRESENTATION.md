@@ -36,16 +36,20 @@ The annual schema version 2 contract contains `overall_twr_pct`, nominal-change 
 amounts, `as_of_date` and `is_partial`; `monthly_returns` has one row per calendar
 month through that date, with null performance preserved; and `quarterly_returns`
 uses the same dated unit-price method. Monthly and quarterly percentages compound
-and are not summed. `drawdown_series` contains observed dates only. No interpolation
-or zero fill is performed. Each drawdown observation has the date of its running
+and are not summed. `drawdown_series` contains observed dates only. No synthetic
+observations or zero fill are added. Each drawdown observation has the date of its running
 unit-price peak, including peaks before the selected year. The journey marks unit-price
-performance highs, not balance records caused by deposits. Missing days break chart
-segments and lake shapes. Lake duration is the elapsed calendar days from the observed
+performance highs, not balance records caused by deposits. Missing portfolio days break
+chart segments and lake shapes. The benchmark line joins actual quotes at most four
+calendar days apart; longer gaps break the line, and tooltips show unavailable values
+for days without a quote. Lake duration is the elapsed calendar days from the observed
 peak to observed recovery, or to the last observation for an open lake; the shown depth
 includes available observations since the peak, even before the report year. Incomplete observations are labelled.
 
 `asset_contributions` is in nominal PLN and includes a cash/unattributed residual
-when needed to reconcile to nominal change. It is not a percentage-return ranking.
+when needed to reconcile to nominal change. The five holdings with the largest absolute
+contributions appear first, with remaining holdings in a scrollable disclosure; the
+residual is displayed separately. This is not a percentage-return ranking.
 `trading_activity` reports BUY + SELL volume separately from investment return;
 its `monthly` array contains period, transaction count and turnover through the cutoff.
 `journey` and `market_context` retain native benchmark currencies and actual quote

@@ -14,24 +14,29 @@
         const start = dateTime(points[0].date), end = dateTime(points.at(-1).date);
         const x = value => 54 + (dateTime(value) - start) / Math.max(1, end - start) * 622;
         const values = points.flatMap(point => [number(point.portfolio_pct), number(point.benchmark_pct)]).filter(value => value !== null);
-        const low = Math.min(0, ...values), high = Math.max(0, ...values), span = Math.max(1, high - low);
+        const low = Math.min(0, ...values), high = Math.max(0, ...values), span = high - low || 1;
         const y = value => 16 + (high - value) / span * 162;
         const highs = new Set(rows(item.story?.ath_dates || item.ath_dates));
+        const benchmarkMissing = !points.some(point => number(point.benchmark_pct) !== null);
         const series = ['portfolio_pct', 'benchmark_pct'].map((key, index) => {
             let segment = [];
             const segments = [];
             const flush = () => { if (segment.length) segments.push(segment); segment = []; };
             points.forEach(point => {
                 const value = number(point[key]);
-                if (value === null) { flush(); return; }
-                if (segment.length && dateTime(point.date) - dateTime(segment.at(-1).point.date) > 86400000) flush();
+                if (value === null) {
+                    if (!index) flush();
+                    return;
+                }
+                const maxGap = index ? 4 * 86400000 : 86400000;
+                if (segment.length && dateTime(point.date) - dateTime(segment.at(-1).point.date) > maxGap) flush();
                 segment.push({ point, value });
             });
             flush();
             return segments.map(segment => `<g class="ya-series ${index ? 'ya-series-benchmark' : 'ya-series-portfolio'}"><path d="${segment.map((entry, pos) => `${pos ? 'L' : 'M'}${x(entry.point.date).toFixed(2)} ${y(entry.value).toFixed(2)}`).join(' ')}"/>${segment.map(entry => `<circle cx="${x(entry.point.date).toFixed(2)}" cy="${y(entry.value).toFixed(2)}" r="2"><title>${escape(dateLabel(entry.point.date))}: ${escape(percent(entry.value))}</title></circle>`).join('')}</g>`).join('');
         }).join('');
         const stars = points.filter(point => highs.has(point.date) && number(point.portfolio_pct) !== null).map(point => `<text class="ya-ath-star" x="${x(point.date).toFixed(2)}" y="${Math.max(14, y(number(point.portfolio_pct)) - 8).toFixed(2)}" text-anchor="middle"><title>Performance high: ${escape(dateLabel(point.date))}</title>★</text>`).join('');
-        return `<div class="ya-legend"><span class="ya-key-portfolio">Portfolio TWR</span><span class="ya-key-benchmark">${escape(item.journey?.benchmark_name || 'Benchmark')} · ${escape(item.journey?.benchmark_currency || 'currency unavailable')}</span><span class="ya-key-ath">★ Performance high</span></div><svg class="ya-journey-chart" data-field="yearly-journey" viewBox="0 0 700 215" role="img" aria-label="Dated portfolio and benchmark returns, with observed performance highs"><rect class="ya-month-highlight" y="10" height="176" visibility="hidden"/><line class="ya-zero" x1="54" y1="${y(0)}" x2="676" y2="${y(0)}"/><text x="45" y="${y(0) + 4}" text-anchor="end">0%</text>${series}${stars}<text x="54" y="207">${escape(dateLabel(points[0].date))}</text><text x="676" y="207" text-anchor="end">${escape(dateLabel(points.at(-1).date))}</text></svg><p class="ya-note">Returns use dated observations. Benchmark returns are in their native currency; missing observations are not filled.</p>`;
+        return `<div class="ya-legend"><span class="ya-key-portfolio">Portfolio TWR</span><span class="ya-key-benchmark">${escape(item.journey?.benchmark_name || 'Benchmark')} · ${escape(item.journey?.benchmark_currency || 'currency unavailable')}</span><span class="ya-key-ath">★ Performance high</span></div>${benchmarkMissing ? '<p class="ya-unavailable">Benchmark return history unavailable.</p>' : ''}<div class="ya-journey-wrap"><svg class="ya-journey-chart" data-field="yearly-journey" viewBox="0 0 700 215" tabindex="0" role="slider" aria-label="Inspect dated portfolio and benchmark returns" aria-valuemin="0" aria-valuemax="${points.length - 1}" aria-valuenow="0"><rect class="ya-month-highlight" y="10" height="176" visibility="hidden"/>${[...new Set([high, 0, low])].map(value => `<line class="${value === 0 ? 'ya-zero' : 'ya-grid'}" x1="54" y1="${y(value)}" x2="676" y2="${y(value)}"/><text x="45" y="${y(value) + 4}" text-anchor="end">${escape(percent(value))}</text>`).join('')}${series}${stars}<g class="ya-journey-cursor" visibility="hidden" aria-hidden="true"><line y1="16" y2="178"/><circle class="ya-cursor-portfolio" r="5"/><circle class="ya-cursor-benchmark" r="5"/></g><text x="54" y="207">${escape(dateLabel(points[0].date))}</text><text x="676" y="207" text-anchor="end">${escape(dateLabel(points.at(-1).date))}</text></svg><div class="ya-journey-tooltip" data-field="yearly-journey-tooltip" role="tooltip" hidden></div></div><p class="ya-note">Returns use dated observations. The benchmark line joins nearby quotes across up to four calendar days; longer gaps remain unconnected. Benchmark returns are in their native currency.</p>`;
     }
 
     function drawdown(item) {
@@ -70,7 +75,7 @@
         if (current) lakes.push(current);
         const shapes = lakes.map((lake, index) => {
             const first = lake.points[0], last = lake.points.at(-1);
-            const begin = lake.peak && dateTime(lake.peak) >= start ? lake.peak : first.date;
+            const begin = lake.peak && dateTime(lake.peak) >= start && dateTime(first.date) - dateTime(lake.peak) <= 86400000 ? lake.peak : first.date;
             const finish = lake.recovery || last.date;
             const path = `M${x(begin).toFixed(2)} ${y(0)} ${lake.points.map(point => `L${x(point.date).toFixed(2)} ${y(number(point.drawdown_pct)).toFixed(2)}`).join(' ')} L${x(finish).toFixed(2)} ${y(0)} Z`;
             const strokeStart = begin === lake.peak ? `M${x(begin).toFixed(2)} ${y(0)}` : `M${x(first.date).toFixed(2)} ${y(number(first.drawdown_pct)).toFixed(2)}`;
@@ -87,6 +92,58 @@
         const points = rows(item.journey?.points).filter(point => Number.isFinite(dateTime(point.date))).sort((a, b) => dateTime(a.date) - dateTime(b.date));
         const chart = root.querySelector('[data-field="yearly-journey"]');
         const highlight = chart?.querySelector('.ya-month-highlight');
+        if (chart && points.length) {
+            const first = dateTime(points[0].date), last = dateTime(points.at(-1).date);
+            const values = points.flatMap(point => [number(point.portfolio_pct), number(point.benchmark_pct)]).filter(value => value !== null);
+            const low = Math.min(0, ...values), high = Math.max(0, ...values), span = high - low || 1;
+            const cursor = chart.querySelector('.ya-journey-cursor');
+            const tooltip = root.querySelector('[data-field="yearly-journey-tooltip"]');
+            const benchmarkName = item.journey?.benchmark_name || 'Benchmark';
+            let selectedPoint = 0;
+            const show = (index, event) => {
+                selectedPoint = Math.max(0, Math.min(points.length - 1, index));
+                const point = points[selectedPoint];
+                const x = 54 + (dateTime(point.date) - first) / Math.max(1, last - first) * 622;
+                const label = `${dateLabel(point.date)} · Portfolio ${percent(point.portfolio_pct)} · ${benchmarkName} ${percent(point.benchmark_pct)}`;
+                chart.setAttribute('aria-valuenow', String(selectedPoint));
+                chart.setAttribute('aria-valuetext', label);
+                cursor.setAttribute('visibility', 'visible');
+                const line = cursor.querySelector('line'); line.setAttribute('x1', String(x)); line.setAttribute('x2', String(x));
+                ['portfolio_pct', 'benchmark_pct'].forEach((key, position) => {
+                    const dot = cursor.querySelectorAll('circle')[position], value = number(point[key]);
+                    dot.setAttribute('visibility', value === null ? 'hidden' : 'visible');
+                    dot.setAttribute('cx', String(x));
+                    if (value !== null) dot.setAttribute('cy', String(16 + (high - value) / span * 162));
+                });
+                tooltip.textContent = label;
+                tooltip.hidden = false;
+                const rect = chart.parentElement.getBoundingClientRect();
+                const screenPoint = chart.getScreenCTM() && new DOMPoint(x, 16).matrixTransform(chart.getScreenCTM());
+                const left = screenPoint ? screenPoint.x - rect.left : rect.width / 2;
+                const top = event && Number.isFinite(event.clientY) ? event.clientY - rect.top : 20;
+                tooltip.style.left = `${Math.max(4, Math.min(rect.width - tooltip.offsetWidth - 4, left + 12))}px`;
+                tooltip.style.top = `${Math.max(4, Math.min(rect.height - tooltip.offsetHeight - 4, top + 12))}px`;
+            };
+            const hide = () => { cursor.setAttribute('visibility', 'hidden'); tooltip.hidden = true; };
+            const inspect = event => {
+                const matrix = chart.getScreenCTM();
+                if (!matrix) return;
+                const local = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+                const target = first + Math.max(0, Math.min(1, (local.x - 54) / 622)) * (last - first);
+                const index = points.reduce((best, point, current) => Math.abs(dateTime(point.date) - target) < Math.abs(dateTime(points[best].date) - target) ? current : best, 0);
+                show(index, event);
+            };
+            chart.addEventListener('pointermove', inspect);
+            chart.addEventListener('pointerdown', event => { chart.focus({ preventScroll: true }); inspect(event); });
+            chart.addEventListener('pointerleave', () => { if (document.activeElement !== chart) hide(); });
+            chart.addEventListener('focus', () => show(selectedPoint));
+            chart.addEventListener('blur', hide);
+            chart.addEventListener('keydown', event => {
+                const next = { ArrowRight: selectedPoint + 1, ArrowUp: selectedPoint + 1, ArrowLeft: selectedPoint - 1, ArrowDown: selectedPoint - 1, Home: 0, End: points.length - 1 };
+                if (Object.hasOwn(next, event.key)) { event.preventDefault(); show(next[event.key]); }
+                else if (event.key === 'Escape') { event.preventDefault(); hide(); }
+            });
+        }
         root.querySelectorAll('[data-month-index]').forEach(button => button.addEventListener('click', () => {
             const row = rows(item.monthly_returns)[Number(button.dataset.monthIndex)];
             if (!row) return;

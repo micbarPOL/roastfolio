@@ -27,10 +27,21 @@
     }
 
     function contributions(item) {
-        const values = list(item.asset_contributions).filter(row => num(row.net_contribution_pln) !== null);
+        const values = list(item.asset_contributions);
         if (!values.length) return '<p class="ya-unavailable">Holding contributions unavailable.</p>';
-        const scale = Math.max(1, ...values.map(row => Math.abs(Number(row.net_contribution_pln))));
-        return values.map(row => `<div class="ya-contribution"><span title="${esc(row.name || row.ticker || 'Holding')}">${esc(row.name || row.ticker || 'Holding')}</span><i class="${tone(row.net_contribution_pln)}" style="--bar-width:${Math.abs(Number(row.net_contribution_pln)) / scale * 100}%"></i><strong class="${tone(row.net_contribution_pln)}">${esc(money(row.net_contribution_pln))}</strong></div>`).join('');
+        const holdings = values.filter(row => !row.is_residual).sort((left, right) => {
+            const first = num(left.net_contribution_pln), second = num(right.net_contribution_pln);
+            return first === null ? (second === null ? 0 : 1) : second === null ? -1 : Math.abs(second) - Math.abs(first);
+        });
+        const residuals = values.filter(row => row.is_residual);
+        const scale = Math.max(1, ...values.map(row => Math.abs(num(row.net_contribution_pln) ?? 0)));
+        const renderRow = row => {
+            const value = num(row.net_contribution_pln);
+            const name = row.name || row.ticker || (row.is_residual ? 'Cash & other / unattributed' : 'Holding');
+            return `<div class="ya-contribution"><span title="${esc(name)}">${esc(name)}</span>${value === null ? '<i class="ya-contribution-unavailable"></i>' : `<i class="${tone(value)}" style="--bar-width:${Math.abs(value) / scale * 100}%"></i>`}<strong class="${tone(value)}">${esc(money(value))}</strong></div>`;
+        };
+        const remaining = holdings.slice(5);
+        return `${holdings.slice(0, 5).map(renderRow).join('')}${remaining.length ? `<details class="ya-other-holdings"><summary>Other holdings (${remaining.length})</summary><div class="ya-contribution-scroll" tabindex="0" aria-label="Other holding contributions">${remaining.map(renderRow).join('')}</div></details>` : ''}${residuals.length ? `<div class="ya-residual"><span class="ya-note">Cash and unattributed</span>${residuals.map(renderRow).join('')}</div>` : ''}`;
     }
 
     function activity(item) {
@@ -77,7 +88,7 @@
             : story.headline || `${item.year} portfolio review`;
         const summary = partial ? `Portfolio time-weighted return ${pct(annual)} through ${asOf}.` : story.summary || '';
         return `<main class="ya-report" data-field="yearly-audit-report" data-year="${esc(item.year)}">
-          <header class="ya-cover ${tone(annual)}"><div class="ya-cover-top"><div><strong class="ya-wordmark">roastfolio</strong><span class="ya-edition">YEARLY AUDIT</span></div><button class="ya-share" type="button" data-action="poster" aria-label="Create a private yearly summary poster">Share recap ↗</button></div><p class="ya-kicker">${esc(item.year)}${partial ? ` · year to date through ${esc(asOf)}` : ' · full year'}</p><h1>${esc(headline)}</h1><p class="ya-summary">${esc(summary)}</p><div class="ya-cover-metrics"><div><strong data-field="yearly-return">${esc(pct(annual))}</strong><span>Portfolio time-weighted return</span></div><div><strong data-field="yearly-nominal-change">${esc(money(item.overall_nominal_change_pln))}</strong><span>Market gain, net of external flows</span></div><div><strong>${spread === null ? 'Unavailable' : `${spread > 0 ? '+' : ''}${spread.toFixed(2)} pp`}</strong><span>vs ${esc(journey.benchmark_name || 'selected benchmark')}</span></div></div>${partial ? `<p class="ya-partial-note">Partial-year result · last observation ${esc(asOf)}</p>` : ''}</header>
+          <header class="ya-cover ${tone(annual)}"><div class="ya-cover-top"><div><strong class="ya-wordmark">roastfolio</strong><span class="ya-edition">YEARLY AUDIT</span></div><button class="ya-share" type="button" data-action="poster" aria-label="Create a private yearly summary poster">Share recap ↗</button></div><p class="ya-kicker">${esc(item.year)}</p><h1>${esc(headline)}</h1><p class="ya-summary">${esc(summary)}</p><div class="ya-cover-metrics"><div><strong data-field="yearly-return">${esc(pct(annual))}</strong><span>Portfolio time-weighted return</span></div><div><strong data-field="yearly-nominal-change">${esc(money(item.overall_nominal_change_pln))}</strong><span>Market gain, net of external flows</span></div><div><strong>${spread === null ? 'Unavailable' : `${spread > 0 ? '+' : ''}${spread.toFixed(2)} pp`}</strong><span>vs ${esc(journey.benchmark_name || 'selected benchmark')}</span></div></div></header>
           <section class="ya-kpis" aria-label="Year summary"><div><span>Performance highs</span><strong>${esc(story.ath_count ?? list(item.ath_dates).length)}</strong><small>Observed unit-price highs</small></div><div><span>Deepest drawdown</span><strong class="${tone(item.max_drawdown_pct)}">${esc(pct(item.max_drawdown_pct))}</strong><small>From running unit-price high</small></div><div><span>${partial ? 'Current' : 'Year-end'} from high</span><strong class="${tone(item.end_drawdown_pct)}">${esc(pct(item.end_drawdown_pct))}</strong><small>As of ${esc(asOf)}</small></div><div><span>Net cash flow</span><strong data-field="yearly-cash-flows">${esc(money(item.net_cash_flow_pln ?? item.cash_flow_pln))}</strong><small>External flows, not return</small></div></section>
           <section class="ya-section"><div class="ya-section-heading"><div><span class="ya-eyebrow">The journey</span><h2>The year, day by day</h2><p>Portfolio TWR and the selected benchmark share a baseline.</p></div></div>${window.YearlyAuditCharts.journey(item)}<p class="ya-readout" data-field="month-readout" aria-live="polite">Select a month to inspect its return.</p><div class="ya-month-buttons">${months(item)}</div><div class="ya-quarters" data-field="yearly-quarterly-story">${quarterRows(item)}</div></section>
           <section class="ya-section ya-two-col"><div><div class="ya-section-heading"><div><span class="ya-eyebrow">The holdings</span><h2>What moved the nominal result</h2><p>Contributions in PLN, not holding returns.</p></div></div><div data-field="yearly-contributions">${contributions(item)}</div><p class="ya-note">Cash and unattributed amounts reconcile the contribution total to market gain.</p></div><div><div class="ya-section-heading"><div><span class="ya-eyebrow">Below the high</span><h2>Drawdown and recovery</h2><p>Drawdown from the running unit-price high.</p></div></div>${window.YearlyAuditCharts.drawdown(item)}</div></section>

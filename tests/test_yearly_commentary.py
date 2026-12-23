@@ -1,4 +1,5 @@
 import sys
+import json
 from decimal import Decimal
 from pathlib import Path
 
@@ -8,6 +9,8 @@ pytestmark = pytest.mark.full
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "lambda"))
 import yearly_commentary
+sys.path.insert(0, str(ROOT / "scripts"))
+import export_yearly_comment_review
 
 
 def test_story_identifies_q3_drawdown_and_q4_recovery_without_inventing_cause():
@@ -42,3 +45,15 @@ def test_missing_performance_is_unavailable_not_zero():
     assert story["headline"] == "Not enough history to tell this year's return story."
     assert story["benchmark_spread_pp"] is None
     assert story["quarter_stories"] == []
+
+
+def test_review_examples_are_generated_from_current_yearly_commentary():
+    exported = json.loads((ROOT / "src/data/yearly-commentary-review.json").read_text())
+    expected = export_yearly_comment_review.build_review_rows()
+    assert exported == expected
+    assert len({row["templateId"] for row in exported}) == len(exported)
+    rows = {row["templateId"]: row for row in exported}
+    assert rows["COMPLETED_LOSS"]["messageTemplate"].startswith("A down year.")
+    assert "October" in rows["COMPLETED_Q3_Q4_HIGH"]["messageTemplate"]
+    assert "positive year" in rows["COMPLETED_ZERO_FALLBACK"]["messageTemplate"]
+    assert "above the previous" in rows["DRAWDOWN_SMALL_NEGATIVE"]["messageTemplate"]
