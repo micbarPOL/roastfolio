@@ -217,7 +217,7 @@ def _stored_benchmark_return(benchmark_id: str, ym: str) -> Decimal | None:
 
 
 def _market_comparison(user_id: str, items: list[dict], start: date, next_month: date,
-                       benchmark_id: str | None = None) -> dict:
+                       benchmark_id: str | None = None, allow_monthly_fallback: bool = True) -> dict:
     benchmark_id = benchmark_id or selected_benchmark(user_id)
     if benchmark_id not in db.BENCHMARKS:
         raise ValueError("Unknown benchmark")
@@ -234,7 +234,7 @@ def _market_comparison(user_id: str, items: list[dict], start: date, next_month:
         baseline_day, baseline = _asof_close(histories[bid], (start - timedelta(days=1)).isoformat())
         close_day, close = _asof_close(histories[bid], (next_month - timedelta(days=1)).isoformat())
         ret_pct = _price_return(baseline, close)
-        if ret_pct is None:
+        if ret_pct is None and allow_monthly_fallback:
             ret_pct = _stored_benchmark_return(bid, ym)
         market_context.append({
             "id": bid, "name": meta["name"], "currency": meta["currency"],
@@ -897,17 +897,62 @@ def _period_performance(items: list[dict], transactions: list[dict], start: date
 def _yearly_drawdown_series(items: list[dict], start: date, end_exclusive: date) -> list[dict]:
     ordered = _with_unit_prices(items)
     running_high = ZERO
+    peak_date = None
     result = []
+    lake_rows = []
+    lake_depth = None
+    lake_incomplete = False
+    previous_date = None
+
+    def finish_lake():
+        for row in lake_rows:
+            row["lake_depth_pct"] = _pct(lake_depth) if lake_depth is not None else None
+            row["lake_incomplete"] = lake_incomplete
+
     for item in ordered:
         item_date = _snapshot_date(item)
+        if item_date >= end_exclusive.isoformat():
+            break
         raw_unit_price = item.get("unitPrice")
         unit_price = _decimal(raw_unit_price) if raw_unit_price not in (None, "") else None
-        if unit_price is not None and unit_price > ZERO:
+        if previous_date and (date.fromisoformat(item_date) - date.fromisoformat(previous_date)).days > 1:
+            lake_incomplete = True
+        if unit_price is None or unit_price <= ZERO:
+            lake_incomplete = True
+        if unit_price is not None and unit_price > ZERO and unit_price >= running_high:
+            finish_lake()
+            lake_rows = []
+            lake_depth = None
+            lake_incomplete = False
             running_high = max(running_high, unit_price)
+            peak_date = item_date
+        drawdown = ((unit_price / running_high) - 1) * 100 if unit_price and unit_price > ZERO and running_high else None
+        if drawdown is not None and drawdown < ZERO:
+            lake_depth = min(lake_depth, drawdown) if lake_depth is not None else drawdown
         if start.isoformat() <= item_date < end_exclusive.isoformat():
-            drawdown = ((unit_price / running_high) - 1) * 100 if unit_price and running_high else None
-            result.append({"date": item_date, "drawdown_pct": _pct(drawdown) if drawdown is not None else None})
+            row = {"date": item_date, "drawdown_pct": _pct(drawdown) if drawdown is not None else None,
+                   "peak_date": peak_date if drawdown is not None else None}
+            result.append(row)
+            if drawdown is not None and drawdown < ZERO:
+                lake_rows.append(row)
+        previous_date = item_date
+    finish_lake()
     return result
+
+
+def _yearly_performance_highs(items: list[dict], start: date, end_exclusive: date) -> list[str]:
+    running_high = ZERO
+    highs = []
+    for item in _with_unit_prices(items):
+        item_date = _snapshot_date(item)
+        if item_date >= end_exclusive.isoformat():
+            break
+        unit_price = _decimal(item.get("unitPrice"))
+        if unit_price > running_high and unit_price > ZERO:
+            running_high = unit_price
+            if item_date >= start.isoformat():
+                highs.append(item_date)
+    return highs
 
 
 def generate_yearly_wrap(user_id: str, year: int, *, benchmark_id: str | None = None) -> dict:
@@ -967,13 +1012,25 @@ def generate_yearly_wrap(user_id: str, year: int, *, benchmark_id: str | None = 
         quarter_dates.append(quarter_end_exclusive - timedelta(days=1))
 
     benchmark_id = benchmark_id or selected_benchmark(user_id)
-    market_comparison = _market_comparison(user_id, summary_snapshots, start, end_exclusive, benchmark_id)
+    market_comparison = _market_comparison(user_id, summary_snapshots, start, end_exclusive, benchmark_id, False)
     benchmark_return = market_comparison["journey"].get("benchmark_return_pct")
     extremes = _extremes(summary_snapshots, all_transactions, start, end_exclusive, cutoff)
     drawdown_series = _yearly_drawdown_series(summary_snapshots, start, end_exclusive)
+    extremes["ath_dates"] = _yearly_performance_highs(summary_snapshots, start, end_exclusive)
+    available_drawdowns = [row for row in drawdown_series if row["drawdown_pct"] is not None]
+    extremes["max_drawdown_pct"] = min((row["drawdown_pct"] for row in available_drawdowns), default=None)
+    extremes["end_drawdown_pct"] = drawdown_series[-1]["drawdown_pct"] if drawdown_series else None
     trading = _trading_activity(year_transactions)
     trading["buy_count"] = sum(str(tx.get("type") or "").upper() == "BUY" for tx in year_transactions)
     trading["sell_count"] = sum(str(tx.get("type") or "").upper() == "SELL" for tx in year_transactions)
+    trading["monthly"] = []
+    for month in range(1, cutoff.month + 1):
+        period_start, period_end, _ = _month_bounds(year, month)
+        monthly_trades = _transactions_in_period(year_transactions, period_start, min(period_end, end_exclusive))
+        activity = _trading_activity(monthly_trades)
+        trading["monthly"].append({"period": f"{year:04d}-{month:02d}",
+                                   "transaction_count": activity["transaction_count"],
+                                   "turnover_pln": activity["turnover_pln"]})
 
     assets = _asset_contributions(user_id, ledgers, start, end_exclusive)
     contributions = list(assets.get("contributions") or [])
@@ -1031,7 +1088,7 @@ def generate_yearly_wrap(user_id: str, year: int, *, benchmark_id: str | None = 
     })
     document = {
         "PK": f"USER#{user_id}", "SK": f"WRAP#YEAR#{period_key}",
-        "report_type": "YEARLY_AUDIT", "period": period_key, "year": year,
+        "report_type": "YEARLY_AUDIT", "schema_version": 2, "period": period_key, "year": year,
         "available_years": available_years,
         "is_partial": cutoff < date(year, 12, 31), "as_of_date": cutoff.isoformat(),
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),

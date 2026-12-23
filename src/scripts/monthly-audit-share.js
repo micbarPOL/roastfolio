@@ -217,7 +217,7 @@
             ctx.fillText(value, x, y);
         };
         text('roastfolio', 72, 96, 38, '#23352a', 400, 500);
-        text('MONTHLY EDITION', 740, 96, 20, '#23352a', 268);
+        text(model.edition || 'MONTHLY EDITION', 740, 96, 20, '#23352a', 268);
         text(model.title, 72, 225, 66, '#17281e');
         text('Wrapped.', 72, 310, 84, '#17281e');
         text(model.twr, 64, 495, 158, '#17281e');
@@ -379,10 +379,10 @@
         }
         ctx.setLineDash([]);
         const missing = ['portfolio_pct', 'benchmark_pct'].map((key, i) => points.some(point => finite(point[key])) ? '' : `${i ? 'Benchmark' : 'Portfolio'} unavailable`).filter(Boolean);
-        text(missing.length ? missing.join(' · ') : 'Not PLN-adjusted · weekends extrapolated', 72, 1137, 18, '#aab7c5');
+        text(missing.length ? missing.join(' · ') : model.edition ? 'Native currency · dated observations' : 'Not PLN-adjusted · weekends extrapolated', 72, 1137, 18, '#aab7c5');
         text(`Max drawdown  ${model.maxDrawdown}`, 72, 1170, 28, '#f4f5f7');
         ctx.fillStyle = '#384250'; ctx.fillRect(72, 1220, 936, 1);
-        text('A month in perspective. Not investment advice.', 72, 1282, 22, '#aab7c5');
+        text(model.edition ? 'A year in perspective. Not investment advice.' : 'A month in perspective. Not investment advice.', 72, 1282, 22, '#aab7c5');
         return canvas;
     }
 

@@ -32,25 +32,32 @@ The keyboard-operable scrubber reads actual stored dates and values, including
 daily or with `refresh=1`. A year with insufficient dated observations returns
 404. The selected year comes from the active monthly period when switching views.
 
-The annual contract contains `overall_twr_pct`, nominal-change and external-flow
+The annual schema version 2 contract contains `overall_twr_pct`, nominal-change and external-flow
 amounts, `as_of_date` and `is_partial`; `monthly_returns` has one row per calendar
 month through that date, with null performance preserved; and `quarterly_returns`
 uses the same dated unit-price method. Monthly and quarterly percentages compound
 and are not summed. `drawdown_series` contains observed dates only. No interpolation
-or zero fill is performed.
+or zero fill is performed. Each drawdown observation has the date of its running
+unit-price peak, including peaks before the selected year. The journey marks unit-price
+performance highs, not balance records caused by deposits. Missing days break chart
+segments and lake shapes. Lake duration is the elapsed calendar days from the observed
+peak to observed recovery, or to the last observation for an open lake; the shown depth
+includes available observations since the peak, even before the report year. Incomplete observations are labelled.
 
 `asset_contributions` is in nominal PLN and includes a cash/unattributed residual
 when needed to reconcile to nominal change. It is not a percentage-return ranking.
-`trading_activity` reports BUY + SELL volume separately from investment return.
+`trading_activity` reports BUY + SELL volume separately from investment return;
+its `monthly` array contains period, transaction count and turnover through the cutoff.
 `journey` and `market_context` retain native benchmark currencies and actual quote
 dates; `story.benchmark_spread_pp` is the selected comparison in percentage points.
 `comparison_years` uses the same month/day cutoff for YTD comparisons and labels
 partial rows. `story` contains deterministic, curated text derived only from these
 facts; no generative model or inferred market cause is used.
 
-The annual poster is drawn locally and contains percentage return/drawdown and the
-ATH count only. It does not include identity, holdings, portfolio value, cash flows
-or contribution amounts.
+The annual poster is drawn locally using the monthly poster renderer. It hides PLN
+amounts by default; the user may explicitly include nominal market gain. It never
+includes identity, holdings, portfolio value, cash flows or contribution amounts.
+Annual email remains disabled and no email is sent when viewing or sharing.
 
 Benchmark returns are explicitly in their native currency, not converted to PLN.
 MSCI World is a proxy; the IWDA listing is quoted in EUR, not fund-base USD.

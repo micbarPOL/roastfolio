@@ -467,6 +467,14 @@ def test_generate_yearly_wrap_compounds_returns_and_builds_story_inputs(monkeypa
     assert result["trading_activity"]["buy_count"] == 1
     assert result["trading_activity"]["sell_count"] == 1
     assert result["trading_activity"]["turnover_pln"] == Decimal("1600.00")
+    assert result["schema_version"] == 2
+    assert len(result["trading_activity"]["monthly"]) == 12
+    assert result["trading_activity"]["monthly"][1] == {
+        "period": "2025-02", "transaction_count": 1, "turnover_pln": Decimal("1200.00")
+    }
+    assert result["trading_activity"]["monthly"][8]["turnover_pln"] == Decimal("400.00")
+    assert result["trading_activity"]["monthly"][5]["transaction_count"] == 0
+    assert result["drawdown_series"][7]["peak_date"] == "2025-05-31"
     assert len(result["monthly_returns"]) == 12
     assert [quarter["twr_pct"] for quarter in result["quarterly_returns"]] == [
         Decimal("10.0000"), Decimal("-2.7273"), Decimal("-8.4112"), Decimal("11.2245")
@@ -489,3 +497,49 @@ def test_yearly_period_keeps_missing_unit_price_unavailable(monkeypatch):
     assert result["twr_pct"] is None
     assert result["nominal_change_pln"] is None
     assert [row["drawdown_pct"] for row in drawdown] == [None, None]
+
+
+def test_yearly_drawdown_retains_peak_before_year_and_missing_points():
+    rows = [
+        _snapshot("2024-12-20", 1200, 120),
+        _snapshot("2025-01-02", 1100, 110),
+        _snapshot("2025-01-03", 1000, 100),
+        _snapshot("2025-01-04", 1200, 120),
+    ]
+    result = wrap_generator._yearly_drawdown_series(rows, date(2025, 1, 1), date(2025, 2, 1))
+    assert [row["peak_date"] for row in result] == ["2024-12-20", "2024-12-20", "2025-01-04"]
+    assert result[1]["drawdown_pct"] == Decimal("-16.6667")
+    assert result[2]["drawdown_pct"] == 0
+
+
+def test_yearly_drawdown_includes_observed_depth_before_selected_year():
+    rows = [
+        _snapshot("2024-12-29", 1200, 120),
+        _snapshot("2024-12-30", 900, 90),
+        _snapshot("2024-12-31", 1100, 110),
+        _snapshot("2025-01-01", 1150, 115),
+        _snapshot("2025-01-02", 1200, 120),
+    ]
+    result = wrap_generator._yearly_drawdown_series(rows, date(2025, 1, 1), date(2025, 2, 1))
+    assert result[0]["peak_date"] == "2024-12-29"
+    assert result[0]["lake_depth_pct"] == Decimal("-25.0000")
+    assert result[0]["lake_incomplete"] is False
+
+
+def test_yearly_performance_highs_ignore_deposits_and_use_unit_prices():
+    rows = [
+        _snapshot("2024-12-30", 1000, 100),
+        _snapshot("2025-01-02", 2000, 99),
+        _snapshot("2025-01-03", 1500, 101),
+        _snapshot("2025-01-04", 1900, 101),
+        _snapshot("2025-01-05", 2100, 102),
+    ]
+    assert wrap_generator._yearly_performance_highs(rows, date(2025, 1, 1), date(2026, 1, 1)) == ["2025-01-03", "2025-01-05"]
+
+
+def test_yearly_market_comparison_does_not_use_monthly_fallback(monkeypatch):
+    monkeypatch.setattr(wrap_generator, "_benchmark_daily", lambda *_args: {})
+    monkeypatch.setattr(wrap_generator, "_stored_benchmark_return", lambda *_args: Decimal("99"))
+    rows = [_snapshot("2024-12-31", 1000, 100), _snapshot("2025-12-31", 1100, 110)]
+    result = wrap_generator._market_comparison("user", rows, date(2025, 1, 1), date(2026, 1, 1), "WIG", False)
+    assert all(row["return_pct"] is None for row in result["market_context"])

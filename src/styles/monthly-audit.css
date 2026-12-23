@@ -1134,3 +1134,90 @@
 @media (prefers-reduced-motion: reduce) {
     #monthly-audit-root .ya-report *, #monthly-audit-root .ya-report *::before, #monthly-audit-root .ya-report *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+#monthly-audit-root .ya-cover { border-radius: 8px; padding: 32px 36px; }
+#monthly-audit-root .ya-cover::after { display: none; }
+#monthly-audit-root .ya-cover h1,
+:root[data-theme] #monthly-audit-root .ya-cover h1,
+#monthly-audit-root .ya-cover .ya-wordmark,
+#monthly-audit-root .ya-cover .ya-cover-metrics strong,
+#monthly-audit-root .ya-cover .ya-kicker { color: #1c2c22 !important; }
+#monthly-audit-root .ya-wordmark { display: block; font-size: 24px; }
+#monthly-audit-root .ya-edition { display: block; color: #344634; letter-spacing: 0; }
+#monthly-audit-root .ya-cover .ya-summary,
+#monthly-audit-root .ya-cover .ya-cover-metrics span,
+#monthly-audit-root .ya-cover .ya-partial-note { color: #344634 !important; }
+#monthly-audit-root .ya-cover h1 { font-size: 48px; }
+#monthly-audit-root .ya-cover-metrics div:first-child strong { font-size: 72px; }
+#monthly-audit-root .ya-eyebrow { display: block; margin-bottom: 6px; color: var(--ma-muted); font-size: 11px; font-weight: 750; text-transform: uppercase; }
+#monthly-audit-root .ya-note { color: var(--ma-muted); font-size: 12px; line-height: 1.5; }
+#monthly-audit-root .ya-legend { display: flex; flex-wrap: wrap; gap: 16px; margin: 18px 0 8px; color: var(--ma-muted); font-size: 12px; }
+#monthly-audit-root .ya-legend span { display: inline-flex; gap: 6px; align-items: center; }
+#monthly-audit-root .ya-key-portfolio::before { content: ''; width: 20px; border-top: 3px solid var(--ma-chart); }
+#monthly-audit-root .ya-key-benchmark::before { content: ''; width: 20px; border-top: 2px dashed var(--ma-accent); }
+#monthly-audit-root .ya-key-market::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--ma-accent); }
+#monthly-audit-root .ya-key-ath { color: var(--ma-positive); }
+#monthly-audit-root .ya-journey-chart, #monthly-audit-root .ya-drawdown-svg { display: block; width: 100%; height: auto; overflow: visible; }
+#monthly-audit-root .ya-journey-chart { height: 280px; }
+#monthly-audit-root .ya-journey-chart text, #monthly-audit-root .ya-drawdown-svg text { fill: var(--ma-muted); font-size: 11px; }
+#monthly-audit-root .ya-journey-chart .ya-ath-star { fill: var(--ma-positive); font-size: 15px; }
+#monthly-audit-root .ya-series path { fill: none; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+#monthly-audit-root .ya-series-portfolio path { stroke: var(--ma-chart); }
+#monthly-audit-root .ya-series-portfolio circle { fill: var(--ma-chart); }
+#monthly-audit-root .ya-series-benchmark path { stroke: var(--ma-accent); stroke-dasharray: 6 5; }
+#monthly-audit-root .ya-series-benchmark circle { fill: var(--ma-accent); }
+#monthly-audit-root .ya-month-highlight { fill: var(--ma-accent); opacity: .14; }
+#monthly-audit-root .ya-lake { fill: var(--ma-negative); fill-opacity: .18; stroke: none; cursor: pointer; }
+#monthly-audit-root .ya-lake.is-selected, #monthly-audit-root .ya-lake:focus-visible { fill-opacity: .4; outline: none; }
+#monthly-audit-root .ya-lake-line { fill: none; stroke: var(--ma-negative); stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
+#monthly-audit-root .ya-drawdown-dot { fill: var(--ma-negative); pointer-events: none; }
+#monthly-audit-root .ya-lake-readout, #monthly-audit-root .ya-activity-readout, #monthly-audit-root .ya-market-readout { min-height: 36px; color: var(--ma-text); font-size: 13px; }
+#monthly-audit-root .ya-hover-tooltip { position: fixed; z-index: 10000; max-width: min(320px, calc(100vw - 24px)); padding: 10px 12px; border: 1px solid var(--ma-border); border-radius: 6px; background: var(--ma-bg); color: var(--ma-text); box-shadow: 0 4px 16px #0003; font-size: 12px; line-height: 1.5; pointer-events: none; }
+#monthly-audit-root .ya-month-buttons { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; }
+#monthly-audit-root .ya-month-buttons button { min-height: 66px; display: grid; justify-items: center; align-content: center; gap: 4px; padding: 5px 2px; border: 1px solid transparent; border-radius: 4px; text-align: center; }
+#monthly-audit-root .ya-month-buttons button[aria-pressed="true"] { background: var(--ma-inset); border: 1px solid var(--ma-accent); }
+#monthly-audit-root .ya-month-buttons button span { color: var(--ma-muted); }
+#monthly-audit-root .ya-quarter strong { display: block; font-size: 19px; }
+#monthly-audit-root .ya-quarter span { color: var(--ma-muted); font-size: 12px; }
+#monthly-audit-root .ya-quarters { margin-top: 26px; }
+#monthly-audit-root .ya-turnover { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; margin-top: 18px; }
+#monthly-audit-root .ya-turnover-month { min-width: 0; padding: 4px; display: grid; gap: 4px; justify-items: center; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--ma-text); font-size: 11px; }
+#monthly-audit-root .ya-turnover-month.is-selected { border-color: var(--ma-accent); background: var(--ma-inset); }
+#monthly-audit-root .ya-turnover-track { width: 100%; height: 90px; display: flex; align-items: end; justify-content: center; border-bottom: 1px solid var(--ma-border); }
+#monthly-audit-root .ya-turnover-track i { width: min(28px, 70%); background: var(--ma-accent); }
+#monthly-audit-root .ya-turnover-month strong { font-size: 10px; overflow-wrap: anywhere; }
+#monthly-audit-root .ya-market-row { width: 100%; display: grid; grid-template-columns: minmax(100px, 1fr) minmax(100px, 2fr) minmax(95px, 1fr); gap: 14px; align-items: center; padding: 8px 4px; min-height: 64px; text-align: left; border: 0; border-bottom: 1px solid var(--ma-border); background: transparent; color: var(--ma-text); }
+#monthly-audit-root .ya-market-row.is-selected { background: var(--ma-inset); }
+#monthly-audit-root .ya-market-row > span:first-child, #monthly-audit-root .ya-market-result { display: grid; gap: 3px; }
+#monthly-audit-root .ya-market-row small { color: var(--ma-muted); font-size: 11px; }
+#monthly-audit-root .ya-market-result { text-align: right; }
+#monthly-audit-root .ya-market-axis { position: relative; display: block; height: 36px; border-bottom: 1px solid var(--ma-border); }
+#monthly-audit-root .ya-market-axis i { position: absolute; display: block; transform: translateX(-50%); }
+#monthly-audit-root .ya-market-zero { top: 0; bottom: 0; border-left: 1px solid var(--ma-muted); }
+#monthly-audit-root .ya-market-zero b { position: absolute; top: -8px; left: 3px; color: var(--ma-muted); font-size: 10px; font-style: normal; }
+#monthly-audit-root .ya-market-dot { top: 13px; width: 12px; height: 12px; border-radius: 50%; background: var(--ma-accent); }
+#monthly-audit-root .ya-market-portfolio { top: 6px; width: 4px; height: 24px; background: var(--ma-chart); }
+#monthly-audit-root .ya-history-head, #monthly-audit-root .ya-history-row { display: grid; grid-template-columns: 90px minmax(60px, 1fr) 85px 110px; gap: 12px; align-items: center; min-height: 48px; border-bottom: 1px solid var(--ma-border); font-size: 12px; }
+#monthly-audit-root .ya-history-head, #monthly-audit-root .ya-history-row small { color: var(--ma-muted); }
+#monthly-audit-root .ya-history-axis { position: relative; height: 20px; }
+#monthly-audit-root .ya-history-axis::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px solid var(--ma-border); }
+#monthly-audit-root .ya-history-axis i { position: absolute; top: 5px; height: 10px; background: var(--ma-chart); }
+#monthly-audit-root .ya-history-axis i.is-negative { background: var(--ma-negative); }
+#monthly-audit-root .ya-history-row strong, #monthly-audit-root .ya-history-row small { text-align: right; }
+#monthly-audit-root .ya-share-end { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 30px 0; }
+#monthly-audit-root .ya-share-end h2 { font-size: 22px; }
+#monthly-audit-root .ya-share-end .ya-share { color: var(--ma-text); border-color: var(--ma-border); background: var(--ma-inset); }
+@media (max-width: 800px) {
+    #monthly-audit-root .ya-month-buttons, #monthly-audit-root .ya-turnover { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    #monthly-audit-root .ya-cover h1 { font-size: 36px; }
+}
+@media (max-width: 520px) {
+    #monthly-audit-root .ya-cover { padding: 24px 22px; }
+    #monthly-audit-root .ya-cover h1 { font-size: 32px; }
+    #monthly-audit-root .ya-cover-metrics div:first-child strong { font-size: 48px; }
+    #monthly-audit-root .ya-cover-metrics div:not(:first-child) strong { font-size: 23px; }
+    #monthly-audit-root .ya-journey-chart { height: 190px; }
+    #monthly-audit-root .ya-market-row { grid-template-columns: 82px minmax(55px, 1fr) 75px; gap: 7px; }
+    #monthly-audit-root .ya-history-head, #monthly-audit-root .ya-history-row { grid-template-columns: 66px minmax(45px, 1fr) 62px 70px; gap: 6px; font-size: 11px; }
+    #monthly-audit-root .ya-share-end { align-items: start; flex-direction: column; }
+}
