@@ -8,9 +8,12 @@
     const state = {
         initialized: false,
         loading: false,
+        selectedType: 'monthly',
         selectedPeriod: '',
         selectedYear: new Date().getFullYear(),
         items: new Map(),
+        yearlyItems: new Map(),
+        yearlyErrors: new Map(),
         availableYears: [],
     };
 
@@ -184,6 +187,28 @@
     }
 
     function timelineMarkup() {
+        if (state.selectedType === 'yearly') {
+            const years = [...new Set([...state.availableYears, state.selectedYear])].sort((a, b) => a - b);
+            const current = years.indexOf(state.selectedYear);
+            const item = state.yearlyItems.get(state.selectedYear);
+            const yearButton = year => {
+                const cached = state.yearlyItems.get(year);
+                const label = cached ? escapeHtml(formatPct(cached.overall_twr_pct, true)) : state.yearlyItems.has(year) ? 'No report' : 'View year';
+                return `<button type="button" class="rc-period${year === state.selectedYear ? ' is-active' : ''}" aria-current="${year === state.selectedYear ? 'date' : 'false'}" onclick="selectYearlyAuditYear(${year})"><span>${year}</span><strong class="${tone(cached?.overall_twr_pct)}">${label}</strong></button>`;
+            };
+            return `
+            <nav class="rc-nav" aria-label="Summary period navigator">
+                <div class="segmented rc-kind" role="tablist" aria-label="Summary type">
+                    <button type="button" class="seg-btn" role="tab" aria-selected="false" onclick="setMonthlyAuditType('monthly')">Monthly</button>
+                    <button type="button" class="seg-btn active" role="tab" aria-selected="true" onclick="setMonthlyAuditType('yearly')">Yearly</button>
+                </div>
+                <div class="rc-strip-wrap">
+                    <button class="rc-step" type="button" aria-label="Previous available year" ${current <= 0 ? 'disabled' : ''} onclick="selectYearlyAuditYear(${years[current - 1] || state.selectedYear})">‹</button>
+                    <div class="rc-strip" data-field="recap-year-picker">${years.map(yearButton).join('')}</div>
+                    <button class="rc-step" type="button" aria-label="Next available year" ${current >= years.length - 1 ? 'disabled' : ''} onclick="selectYearlyAuditYear(${years[current + 1] || state.selectedYear})">›</button>
+                </div>
+            </nav>`;
+        }
         const periods = [...new Set([...state.items.keys(), state.selectedPeriod])]
             .filter(period => {
                 if (!period) return false;
@@ -204,8 +229,8 @@
         return `
             <nav class="rc-nav" aria-label="Summary period navigator">
                 <div class="segmented rc-kind" role="tablist" aria-label="Summary type">
-                    <button type="button" class="seg-btn active" role="tab" aria-selected="true">Monthly</button>
-                    <button type="button" class="seg-btn" role="tab" aria-selected="false" aria-disabled="true" disabled>Yearly <span class="rc-soon">Soon</span></button>
+                    <button type="button" class="seg-btn active" role="tab" aria-selected="true" onclick="setMonthlyAuditType('monthly')">Monthly</button>
+                    <button type="button" class="seg-btn" role="tab" aria-selected="false" onclick="setMonthlyAuditType('yearly')">Yearly</button>
                 </div>
                 <div class="rc-strip-wrap">
                     <button class="rc-step" type="button" aria-label="Previous available month" ${current <= 0 ? 'disabled' : ''} onclick="selectMonthlyAuditPeriod('${periods[current - 1] || state.selectedPeriod}')">‹</button>
@@ -1195,6 +1220,20 @@
     function renderReport() {
         const root = document.getElementById('monthly-audit-root');
         if (!root) return;
+        if (state.selectedType === 'yearly') {
+            const item = state.yearlyItems.get(state.selectedYear);
+            const reportState = item
+                ? window.YearlyAudit.render(item)
+                : state.yearlyItems.has(state.selectedYear)
+                    ? `<div class="monthly-audit-empty" role="status"><strong>No yearly report for ${state.selectedYear}</strong><span>This year does not yet have enough dated portfolio history.</span></div>`
+                    : state.yearlyErrors.has(state.selectedYear)
+                        ? `<div class="monthly-audit-empty" role="alert"><strong>Yearly report unavailable</strong><span>${escapeHtml(state.yearlyErrors.get(state.selectedYear))}</span><button type="button" onclick="selectYearlyAuditYear(${state.selectedYear}, true)">Retry</button></div>`
+                        : '<div class="monthly-audit-loading" role="status"><div class="monthly-audit-loader" aria-hidden="true"></div><strong>Building your year</strong><span>Using dated portfolio history and settled transactions.</span></div>';
+            root.innerHTML = `${timelineMarkup()}${reportState}`;
+            if (item) window.YearlyAudit.bind(root, item);
+            root.querySelector('.rc-period.is-active')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+            return;
+        }
         let item = state.items.get(state.selectedPeriod);
         if (item) {
             item = resolveLiveMtdItem(item);
@@ -1313,6 +1352,67 @@
         return state.items.get(period) || null;
     }
 
+    async function loadYear(year, { forceRefresh = false } = {}) {
+        if (!forceRefresh && state.yearlyItems.has(year)) return state.yearlyItems.get(year);
+        const payload = await fetchJson(`/monthly-wraps?year=${encodeURIComponent(year)}${forceRefresh ? '&refresh=1' : ''}`);
+        const item = payload.item || null;
+        if (!item) {
+            state.yearlyItems.set(year, null);
+            return null;
+        }
+        if (item) {
+            state.yearlyItems.set(year, item);
+            state.yearlyErrors.delete(year);
+            if (Array.isArray(item.available_years)) {
+                state.availableYears = [...new Set([...state.availableYears, ...item.available_years])].sort((a, b) => a - b);
+            }
+        }
+        return item;
+    }
+
+    window.setMonthlyAuditType = async type => {
+        const wasYearly = state.selectedType === 'yearly';
+        state.selectedType = type === 'yearly' ? 'yearly' : 'monthly';
+        if (state.selectedType === 'yearly') {
+            if (!wasYearly && state.selectedPeriod) state.selectedYear = Number(state.selectedPeriod.slice(0, 4));
+            if (!state.selectedYear) state.selectedYear = new Date().getFullYear();
+            renderReport();
+            try {
+                await loadYear(state.selectedYear);
+            } catch (error) {
+                if (error.status === 404) {
+                    state.yearlyItems.set(state.selectedYear, null);
+                } else if (typeof window.showToast === 'function') {
+                    state.yearlyErrors.set(state.selectedYear, error.message || 'Unable to load yearly report');
+                    window.showToast(error.message || 'Unable to load yearly report', 'error');
+                } else {
+                    state.yearlyErrors.set(state.selectedYear, error.message || 'Unable to load yearly report');
+                }
+            }
+            if (state.selectedType === 'yearly') renderReport();
+            return;
+        }
+        renderReport();
+    };
+
+    window.selectYearlyAuditYear = async (year, forceRefresh = false) => {
+        const requestedYear = Number(year);
+        if (!Number.isInteger(requestedYear) || requestedYear < 2000 || requestedYear > new Date().getFullYear()) return;
+        state.selectedType = 'yearly';
+        state.selectedYear = requestedYear;
+        renderReport();
+        try {
+            await loadYear(requestedYear, { forceRefresh });
+        } catch (error) {
+            if (error.status === 404) state.yearlyItems.set(requestedYear, null);
+            else {
+                state.yearlyErrors.set(requestedYear, error.message || 'Unable to load yearly report');
+                if (typeof window.showToast === 'function') window.showToast(error.message || 'Unable to load yearly report', 'error');
+            }
+        }
+        if (state.selectedType === 'yearly' && state.selectedYear === requestedYear) renderReport();
+    };
+
     window.refreshLiveMonthlyAudit = async () => {
         const period = state.selectedPeriod;
         if (!period || !isCurrentMonth(period) || state.refreshingLive) return;
@@ -1332,6 +1432,7 @@
 
     window.selectMonthlyAuditPeriod = async period => {
         if (!/^\d{4}-\d{2}$/.test(period)) return;
+        state.selectedType = 'monthly';
         state.selectedPeriod = period;
         state.selectedYear = Number(period.slice(0, 4));
         renderReport();

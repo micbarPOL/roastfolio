@@ -68,7 +68,21 @@
             sample,
         ];
         window.monthlyFixture = sample;
+        window.yearlyFixture = {
+            year: 2025, is_partial: true, as_of_date: '2025-09-30', start_date: '2025-01-02', end_date: '2025-09-30',
+            overall_twr_pct: 4.2, overall_nominal_change_pln: 1200, cash_flow_pln: 500, max_drawdown_pct: -8.1, end_drawdown_pct: -2.3,
+            monthly_returns: [{month:1,period:'2025-01',twr_pct:2.1},{month:2,period:'2025-02',twr_pct:null},{month:3,period:'2025-03',twr_pct:-1.2}],
+            quarterly_returns: [{quarter:1,twr_pct:1.4},{quarter:2,twr_pct:-2.2},{quarter:3,twr_pct:3.1}],
+            drawdown_series: [{date:'2025-01-02',drawdown_pct:0},{date:'2025-03-31',drawdown_pct:-8.1},{date:'2025-09-30',drawdown_pct:-2.3}],
+            asset_contributions: [{ticker:'ABC',name:'Example holding',net_contribution_pln:900},{ticker:'CASH_OTHER',name:'Cash & other / unattributed',net_contribution_pln:300,is_residual:true}],
+            trading_activity: {buy_count:2,sell_count:1,buy_total_pln:1400,sell_total_pln:600,turnover_pln:2000,transaction_count:3},
+            journey: {benchmark_id:'WIG',benchmark_name:'WIG',benchmark_currency:'PLN',benchmark_return_pct:3.1,benchmark_end_price_date:'2025-09-30'},
+            market_context:[{name:'WIG',currency:'PLN',return_pct:3.1,end_price_date:'2025-09-30'}],
+            comparison_years:[{year:2024,twr_pct:5.2,max_drawdown_pct:-4.1,through_date:'2024-09-30',is_partial:true}],
+            story:{headline:'A factual annual story',summary:'No invented causes.',benchmark_story:'Portfolio +4.20% versus WIG +3.10%.',benchmark_spread_pp:1.1,deepest_drawdown_story:'Deepest observed drawdown was 8.10%.',ending_story:'Recovery remains open.',activity_story:'3 buy and sell transactions.',ath_count:1,ath_dates:['2025-08-12'],quarter_stories:[{quarter:1,commentary:'A measured opening.'},{quarter:2,commentary:'A pullback.'},{quarter:3,commentary:'Recovery.'}]}
+        };
     </script>
+    <script src="../src/scripts/yearly-audit.js"></script>
     <script src="../src/scripts/monthly-audit-share.js"></script>
     <script src="../src/scripts/monthly-audit.js"></script>
     <script>

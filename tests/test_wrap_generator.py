@@ -417,3 +417,75 @@ def test_primary_profit_engine_wallet_uses_algebraic_max_not_absolute(monkeypatc
     result = wrap_generator.generate_monthly_wrap("user-99", 2026, 9)
     assert result["primary_profit_engine_wallet"]["portfolio_id"] == "profit_wallet"
     assert result["primary_profit_engine_wallet"]["nominal_change_pln"] == Decimal("2.00")
+
+
+def test_generate_yearly_wrap_compounds_returns_and_builds_story_inputs(monkeypatch):
+    unit_prices = [103, 106, 110, 108, 111, 107, 100, 95.5, 98, 113, 111, 109]
+    summary = [_snapshot("2024-12-31", 1000, 100)]
+    for month, unit_price in enumerate(unit_prices, 1):
+        next_month = date(2025, month, 28) if month == 2 else date(2025, month, 30)
+        if month == 1:
+            next_month = date(2025, 1, 31)
+        elif month == 3:
+            next_month = date(2025, 3, 31)
+        elif month in (5, 7, 8, 10, 12):
+            next_month = date(2025, month, 31)
+        summary.append(_snapshot(next_month.isoformat(), unit_price * 10, unit_price))
+
+    transactions = [
+        {"type": "DEPOSIT", "value": 50, "transactionDate": "2025-04-10"},
+        {"type": "WITHDRAWAL", "value": 10, "transactionDate": "2025-08-10"},
+        {"type": "BUY", "value": 1200, "ticker": "XTB", "name": "XTB", "transactionDate": "2025-02-10"},
+        {"type": "SELL", "value": 400, "ticker": "CDP", "name": "CD Projekt", "transactionDate": "2025-09-10"},
+        {"type": "DIVIDEND", "value": 30, "ticker": "XTB", "transactionDate": "2025-06-10"},
+    ]
+    monkeypatch.setattr(wrap_generator.portfolios, "list_portfolios", lambda _user: [{"portfolioId": "wallet-1", "name": "Main"}])
+    monkeypatch.setattr(wrap_generator.portfolios, "list_all_transactions", lambda *_args, **_kwargs: transactions)
+    monkeypatch.setattr(wrap_generator.snapshots, "list_snapshots", lambda _user, portfolio_id, **_kwargs: summary if portfolio_id == "summary" else summary)
+    monkeypatch.setattr(wrap_generator, "_market_comparison", lambda *_args: {
+        "journey": {"benchmark_id": "WIG", "benchmark_return_pct": Decimal("6.8"), "points": []},
+        "market_context": [{"id": "WIG", "return_pct": Decimal("6.8")}],
+    })
+    monkeypatch.setattr(wrap_generator, "_asset_contributions", lambda *_args: {
+        "contributions": [
+            {"ticker": "XTB", "name": "XTB", "net_contribution_pln": Decimal("70.00"), "context_note": "bought"},
+            {"ticker": "CDP", "name": "CD Projekt", "net_contribution_pln": Decimal("-20.00"), "context_note": "sold"},
+        ],
+        "end_allocation": [],
+    })
+    writes = []
+    monkeypatch.setattr(wrap_generator, "_wrap_table", lambda: type("Table", (), {"put_item": lambda _self, **kwargs: writes.append(kwargs["Item"])})())
+
+    result = wrap_generator.generate_yearly_wrap("user-year", 2025, benchmark_id="WIG")
+
+    assert result["SK"] == "WRAP#YEAR#2025"
+    assert result["report_type"] == "YEARLY_AUDIT"
+    assert result["overall_twr_pct"] == Decimal("9.0000")
+    assert result["overall_nominal_change_pln"] == Decimal("50.00")
+    assert result["cash_flow_pln"] == Decimal("40.00")
+    assert result["trading_activity"]["transaction_count"] == 2
+    assert result["trading_activity"]["buy_count"] == 1
+    assert result["trading_activity"]["sell_count"] == 1
+    assert result["trading_activity"]["turnover_pln"] == Decimal("1600.00")
+    assert len(result["monthly_returns"]) == 12
+    assert [quarter["twr_pct"] for quarter in result["quarterly_returns"]] == [
+        Decimal("10.0000"), Decimal("-2.7273"), Decimal("-8.4112"), Decimal("11.2245")
+    ]
+    assert result["story"]["ath_count"] > 0
+    assert sum(row["net_contribution_pln"] for row in result["asset_contributions"]) == Decimal("50.00")
+    assert writes == [result]
+
+
+def test_yearly_period_keeps_missing_unit_price_unavailable(monkeypatch):
+    dated = [
+        {"snapshotDate": "2025-01-01", "portfolioValue": Decimal("1000")},
+        {"snapshotDate": "2025-01-31", "portfolioValue": Decimal("1100")},
+    ]
+    monkeypatch.setattr(wrap_generator.snapshots, "calculate_virtual_unit_series", lambda _items: [])
+
+    result = wrap_generator._period_performance(dated, [], date(2025, 1, 1), date(2025, 2, 1))
+    drawdown = wrap_generator._yearly_drawdown_series(dated, date(2025, 1, 1), date(2025, 2, 1))
+
+    assert result["twr_pct"] is None
+    assert result["nominal_change_pln"] is None
+    assert [row["drawdown_pct"] for row in drawdown] == [None, None]
