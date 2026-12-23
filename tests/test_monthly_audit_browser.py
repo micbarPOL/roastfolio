@@ -604,21 +604,69 @@ def test_yearly_audit_render_interaction_privacy_and_responsive(page, width, the
     assert report.is_visible()
     assert "year to date through 30 Sept 2025" in report.locator(".ya-kicker").inner_text()
     assert "Partial-year result" in report.inner_text()
-    assert "Unavailable" in report.inner_text()
+    assert 'Unavailable' in report.locator('[data-month-index="1"]').get_attribute('aria-label')
     assert report.locator(".ya-month-buttons button").count() == 3
-    assert report.locator('[data-month-index="1"]').get_attribute("aria-disabled") == "true"
+    assert report.locator('.ya-month-buttons button').evaluate_all("buttons => buttons.every(button => button.scrollWidth <= button.clientWidth + 1)")
+    report.locator('[data-month-index="1"]').click()
+    assert "Unavailable" in report.locator('[data-field="month-readout"]').inner_text()
     report.locator('[data-month-index="0"]').click()
     assert "+2.10% time-weighted return" in report.locator('[data-field="month-readout"]').inner_text()
     assert "2,000 PLN" in report.locator(".ya-trading").inner_text()
-    assert "1.10 pp" in report.locator(".ya-benchmark").inner_text()
+    assert "+1.10 pp" in report.locator('[data-field="yearly-market-context"]').inner_text()
     assert "SECRET" not in report.inner_text()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     report.get_by_role("button", name="Create a private yearly summary poster").click()
-    dialog = report.locator(".ya-poster-dialog")
+    dialog = page.locator(".monthly-share-dialog")
     assert dialog.is_visible()
     pixels = dialog.locator("canvas").evaluate("c => [...c.getContext('2d').getImageData(10,10,1,1).data]")
     assert pixels[:3] != [0, 0, 0]
     assert "ABC" not in dialog.inner_text() and "1,200 PLN" not in dialog.inner_text()
+    assert dialog.locator('[data-private]').is_checked()
+    assert dialog.get_by_role("button", name="Email recap").is_disabled()
+
+
+def test_yearly_daily_charts_lakes_activity_and_market_interactions(page):
+    page.evaluate("""() => {
+        const root = document.querySelector('#monthly-audit-root');
+        root.innerHTML = YearlyAudit.render(yearlyFixture);
+        YearlyAudit.bind(root, yearlyFixture);
+    }""")
+    report = page.locator('[data-field="yearly-audit-report"]')
+    chart = report.locator('[data-field="yearly-journey"]')
+    assert chart.locator('.ya-series-portfolio circle').count() == 4
+    assert chart.locator('.ya-series-benchmark circle').count() == 3
+    assert chart.locator('.ya-series-portfolio').count() == 3
+    report.locator('[data-month-index="0"]').click()
+    highlight = chart.locator('.ya-month-highlight')
+    assert highlight.get_attribute('visibility') == 'visible'
+    assert float(highlight.get_attribute('width')) > 0
+    assert '2025-01: +2.10%' in report.locator('[data-field="month-readout"]').inner_text()
+    lakes = report.locator('[data-lake-detail]')
+    assert lakes.count() == 2
+    lakes.first.focus()
+    first = report.locator('[data-field="lake-readout"]').inner_text()
+    assert 'Peak 2 Jan 2025' in first and 'Recovered 5 Jan 2025' in first
+    assert '3 calendar days' in first and 'deepest observed -8.10%' in first
+    lakes.nth(1).focus()
+    assert 'Open at 31 Mar 2025' in report.locator('[data-field="lake-readout"]').inner_text()
+    assert 'incomplete observations' in report.locator('[data-field="lake-readout"]').inner_text()
+    assert not report.locator('.ya-lake-line').nth(1).get_attribute('d').endswith(' 14')
+    activity = report.locator('[data-activity-detail]').first
+    activity.hover()
+    assert '2 BUY / SELL transactions' in report.locator('[data-field="activity-readout"]').inner_text()
+    assert '1,400 PLN' in report.locator('[data-field="activity-readout"]').inner_text()
+    assert '1,400 PLN' in report.locator('.ya-hover-tooltip:visible').inner_text()
+    market = report.locator('[data-market-detail]').first
+    market.focus()
+    details = report.locator('[data-field="market-readout"]').inner_text()
+    assert 'Vertical line: portfolio +4.20%' in details and 'Dot: WIG +3.10%' in details
+    assert '0% return' in details and '+1.10 percentage points' in details
+    market.hover()
+    assert 'Dot: WIG +3.10%' in report.locator('.ya-hover-tooltip:visible').inner_text()
+    prior_depth = page.evaluate("""() => YearlyAuditCharts.drawdown({drawdown_series: [
+        {date:'2025-01-01',drawdown_pct:-4.17,peak_date:'2024-12-29',lake_depth_pct:-25,lake_incomplete:false},
+        {date:'2025-01-02',drawdown_pct:0,peak_date:'2025-01-02'}]})""")
+    assert 'deepest observed -25.00%' in prior_depth
 
 
 def test_yearly_type_switch_fetches_report_and_handles_missing_year(page):

@@ -2,157 +2,162 @@
     'use strict';
 
     const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
-    const num = value => value === null || value === undefined || !Number.isFinite(Number(value)) ? null : Number(value);
-    const pct = (value, signed = true) => {
-        const n = num(value);
-        if (n === null) return 'Unavailable';
-        return `${signed && n > 0 ? '+' : ''}${n.toFixed(2)}%`;
-    };
+    const num = value => value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Number(value);
+    const pct = value => num(value) === null ? 'Unavailable' : `${Number(value) > 0 ? '+' : ''}${Number(value).toFixed(2)}%`;
     const tone = value => num(value) === null ? '' : Number(value) > 0 ? 'is-positive' : Number(value) < 0 ? 'is-negative' : '';
-    const money = value => {
-        const n = num(value);
-        return n === null ? 'Unavailable' : `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(n)} PLN`;
-    };
-    const dateLabel = value => {
-        if (!value || Number.isNaN(Date.parse(value))) return 'Date unavailable';
-        return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${String(value).slice(0, 10)}T00:00:00Z`));
-    };
-    const safeArray = value => Array.isArray(value) ? value : [];
+    const money = value => num(value) === null ? 'Unavailable' : `${Number(value) > 0 ? '+' : ''}${new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 }).format(Number(value))} PLN`;
+    const volume = value => num(value) === null ? 'Unavailable' : `${new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 }).format(Number(value))} PLN`;
+    const dateLabel = value => !/^\d{4}-\d{2}-\d{2}$/.test(value || '') ? 'Unavailable' : new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
+    const list = value => Array.isArray(value) ? value : [];
 
-    function monthlyJourney(rows) {
-        const points = safeArray(rows).map(row => num(row.twr_pct));
-        const valid = points.filter(value => value !== null);
-        if (!valid.length) return '<p class="ya-unavailable">Monthly return path unavailable.</p>';
-        const maxAbs = Math.max(1, ...valid.map(Math.abs));
-        return `<div class="ya-month-grid" data-field="yearly-monthly-returns" role="img" aria-label="Monthly time-weighted returns. Missing observations are shown as gaps.">${points.map((value, index) => {
-            const height = value === null ? 0 : Math.max(3, Math.abs(value) / maxAbs * 42);
-            const month = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2020, index, 1)));
-            return `<div class="ya-month" aria-label="${month}: ${esc(pct(value))}"><span class="ya-month-value ${tone(value)}">${value === null ? '—' : esc(pct(value))}</span><span class="ya-bar-track">${value === null ? '' : `<i class="${tone(value)}" data-sign="${value < 0 ? 'negative' : 'positive'}" style="--bar-height:${height}%"></i>`}</span><span>${month}</span></div>`;
-        }).join('')}</div>`;
+    function months(item) {
+        return list(item.monthly_returns).map((row, index) => {
+            const label = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2020, Number(row.month || index + 1) - 1, 1)));
+            return `<button type="button" class="ya-month-button" data-month-index="${index}" aria-pressed="false" aria-label="${esc(`${label}: ${pct(row.twr_pct)}`)}"><span>${esc(label)}</span><strong class="${tone(row.twr_pct)}">${num(row.twr_pct) === null ? '—' : esc(pct(row.twr_pct))}</strong></button>`;
+        }).join('');
     }
 
-    function drawdownChart(rows) {
-        const points = safeArray(rows).map(row => ({ date: row.date, value: num(row.drawdown_pct) }));
-        const valid = points.filter(point => point.value !== null);
-        if (valid.length < 2) return '<p class="ya-unavailable">Dated drawdown path unavailable.</p>';
-        const values = points.map(point => point.value).filter(value => value !== null);
-        const min = Math.min(-1, ...values);
-        const width = 680;
-        const height = 170;
-        let segment = [];
-        const paths = [];
-        points.forEach((point, index) => {
-            if (point.value === null) {
-                if (segment.length > 1) paths.push(segment.join(' '));
-                segment = [];
-                return;
-            }
-            const x = index / Math.max(1, points.length - 1) * width;
-            const y = 12 + (Math.abs(point.value) / Math.abs(min)) * (height - 28);
-            segment.push(`${segment.length ? 'L' : 'M'}${x.toFixed(1)},${Math.min(height - 12, y).toFixed(1)}`);
-        });
-        if (segment.length > 1) paths.push(segment.join(' '));
-        if (!paths.length) return '<p class="ya-unavailable">Not enough dated observations for a drawdown line.</p>';
-        return `<svg class="ya-drawdown-svg" data-field="yearly-drawdown" viewBox="0 0 ${width} ${height}" role="img" aria-label="Portfolio drawdown from running unit-price high. Downward values are losses from that high."><line x1="0" y1="12" x2="${width}" y2="12" class="ya-zero"/>${paths.map(path => `<path d="${path}" class="ya-drawdown-line"/>`).join('')}<text x="0" y="${height - 1}">${esc(dateLabel(points[0]?.date))}</text><text x="${width}" y="${height - 1}" text-anchor="end">${esc(dateLabel(points.at(-1)?.date))}</text></svg>`;
+    function quarterRows(item) {
+        return list(item.quarterly_returns).map(row => {
+            const story = list(item.story?.quarter_stories).find(entry => Number(entry.quarter) === Number(row.quarter));
+            const currentQuarter = item.is_partial && Number(row.quarter) === Math.ceil(Number(String(item.as_of_date || '').slice(5, 7)) / 3);
+            const commentary = currentQuarter ? `Observed through ${dateLabel(item.as_of_date)}.` : story?.commentary || '';
+            return `<article class="ya-quarter"><span>Q${esc(row.quarter)}${currentQuarter ? ' · partial' : ''}</span><strong class="${tone(row.twr_pct)}">${esc(pct(row.twr_pct))}</strong><p>${esc(commentary)}</p></article>`;
+        }).join('') || '<p class="ya-unavailable">Quarterly returns unavailable.</p>';
     }
 
-    function contributionRows(rows) {
-        const values = safeArray(rows).filter(row => num(row.net_contribution_pln) !== null).sort((a, b) => Number(b.net_contribution_pln) - Number(a.net_contribution_pln)).slice(0, 10);
-        if (!values.length) return '<p class="ya-unavailable">Holding contributions unavailable for this period.</p>';
+    function contributions(item) {
+        const values = list(item.asset_contributions).filter(row => num(row.net_contribution_pln) !== null);
+        if (!values.length) return '<p class="ya-unavailable">Holding contributions unavailable.</p>';
         const scale = Math.max(1, ...values.map(row => Math.abs(Number(row.net_contribution_pln))));
-        return `<div class="ya-contributions" data-field="yearly-contributions">${values.map(row => {
-            const amount = Number(row.net_contribution_pln);
-            const label = row.is_residual ? 'Cash & unattributed' : row.name || row.ticker || 'Holding';
-            return `<div class="ya-contribution"><span title="${esc(label)}">${esc(label)}</span><i class="${tone(amount)}" style="--bar-width:${Math.abs(amount) / scale * 100}%"></i><strong class="${tone(amount)}">${esc(money(amount))}</strong></div>`;
-        }).join('')}</div><p class="ya-footnote">Contribution amounts reconcile to nominal portfolio change; they are not holding returns.</p>`;
+        return values.map(row => `<div class="ya-contribution"><span title="${esc(row.name || row.ticker || 'Holding')}">${esc(row.name || row.ticker || 'Holding')}</span><i class="${tone(row.net_contribution_pln)}" style="--bar-width:${Math.abs(Number(row.net_contribution_pln)) / scale * 100}%"></i><strong class="${tone(row.net_contribution_pln)}">${esc(money(row.net_contribution_pln))}</strong></div>`).join('');
+    }
+
+    function activity(item) {
+        const monthly = list(item.trading_activity?.monthly);
+        if (!monthly.length) return '<p class="ya-unavailable">Monthly trading history unavailable.</p>';
+        const max = Math.max(1, ...monthly.map(row => Math.abs(num(row.turnover_pln) || 0)));
+        return `<div class="ya-turnover" aria-label="Monthly BUY and SELL turnover">${monthly.map(row => {
+            const value = num(row.turnover_pln);
+            const label = new Intl.DateTimeFormat('en', { month: 'short', timeZone: 'UTC' }).format(new Date(`${row.period}-01T00:00:00Z`));
+            const detail = `${label}: ${row.transaction_count == null ? 'transaction count unavailable' : `${row.transaction_count} BUY / SELL transactions`} · turnover ${volume(value)}`;
+            return `<button type="button" class="ya-turnover-month" data-activity-detail="${esc(detail)}" aria-label="${esc(detail)}"><span class="ya-turnover-track">${value === null ? '' : `<i style="height:${Math.max(value ? 2 : 0, value / max * 100)}%"></i>`}</span><span>${esc(label)}</span><strong>${value === null ? '—' : esc(volume(value))}</strong></button>`;
+        }).join('')}</div><p class="ya-activity-readout" data-field="activity-readout" role="status">Select a month to inspect trading activity.</p>`;
+    }
+
+    function markets(item) {
+        const portfolio = num(item.overall_twr_pct);
+        const values = list(item.market_context);
+        if (!values.length || portfolio === null) return '<p class="ya-unavailable">Market comparison unavailable.</p>';
+        const returns = values.map(row => num(row.return_pct)).filter(value => value !== null);
+        const low = Math.min(0, portfolio, ...returns), high = Math.max(0, portfolio, ...returns), span = Math.max(1, high - low);
+        const position = value => 5 + (value - low) / span * 90;
+        return `<div class="ya-legend"><span class="ya-key-portfolio">Your portfolio</span><span class="ya-key-market">Market return</span><span>0% · no change</span></div>${values.map(row => {
+            const value = num(row.return_pct), spread = value === null ? null : portfolio - value;
+            const detail = `Vertical line: portfolio ${pct(portfolio)}. Dot: ${row.name || row.id} ${pct(value)} in ${row.currency || 'unknown currency'}. Zero line: 0% return. ${spread === null ? 'Spread unavailable.' : `Portfolio difference ${spread > 0 ? '+' : ''}${spread.toFixed(2)} percentage points.`} Quote dates: ${dateLabel(row.start_price_date)} to ${dateLabel(row.end_price_date)}.`;
+            return `<button type="button" class="ya-market-row" data-market-detail="${esc(detail)}" aria-label="${esc(detail)}"><span><strong>${esc(row.name || row.id || 'Market')}</strong><small>${esc(row.currency || 'Currency unavailable')} · ${esc(dateLabel(row.end_price_date))}</small></span><span class="ya-market-axis"><i class="ya-market-zero" style="left:${position(0)}%"><b>0%</b></i><i class="ya-market-portfolio" style="left:${position(portfolio)}%"></i>${value === null ? '' : `<i class="ya-market-dot" style="left:${position(value)}%"></i>`}</span><span class="ya-market-result"><strong>${esc(pct(value))}</strong><small>${spread === null ? 'Unavailable' : `${spread > 0 ? '+' : ''}${spread.toFixed(2)} pp`}</small></span></button>`;
+        }).join('')}<p class="ya-market-readout" data-field="market-readout" role="status">The vertical line is your return; the dot is the market return. The 0% line means no change.</p><p class="ya-note">Market returns use native currency and actual quote dates and are not FX-adjusted to PLN. Portfolio and market dates may differ.</p>`;
+    }
+
+    function previousYears(item) {
+        const values = [{ year: item.year, twr_pct: item.overall_twr_pct, max_drawdown_pct: item.max_drawdown_pct, is_partial: item.is_partial }, ...list(item.comparison_years)];
+        const scale = Math.max(1, ...values.map(row => Math.abs(num(row.twr_pct) || 0)));
+        return `<div class="ya-history-head"><span>Year</span><span>Portfolio TWR</span><span>Return</span><span>Max drawdown</span></div>${values.map(row => {
+            const value = num(row.twr_pct), width = value === null ? 0 : Math.abs(value) / scale * 50;
+            return `<div class="ya-history-row"><span>${esc(row.year)}${row.is_partial ? ' · YTD' : ''}</span><span class="ya-history-axis">${value === null ? '' : `<i class="${tone(value)}" style="left:${value < 0 ? 50 - width : 50}%;width:${width}%"></i>`}</span><strong class="${tone(value)}">${esc(pct(value))}</strong><small>${esc(pct(row.max_drawdown_pct))}</small></div>`;
+        }).join('')}<p class="ya-note">${item.is_partial ? 'Comparable periods use the same calendar cutoff; actual observation dates can differ.' : 'Prior periods use their observed boundaries.'} Outperforming while negative does not mean a profit.</p>`;
     }
 
     function render(item) {
-        const year = Number(item.year);
-        const story = item.story || {};
-        const journey = item.journey || {};
-        const marketContext = safeArray(item.market_context);
-        const partial = Boolean(item.is_partial);
-        const asOf = item.as_of_date ? dateLabel(item.as_of_date) : dateLabel(item.end_date);
-        const returnValue = item.overall_twr_pct;
-        const quarterStories = safeArray(story.quarter_stories);
-        const quarters = safeArray(item.quarterly_returns);
-        const comparisonRows = safeArray(item.comparison_years);
-        const athDates = safeArray(story.ath_dates || item.ath_dates);
-        const trading = item.trading_activity || {};
-        const best = safeArray(item.asset_contributions).filter(row => num(row.net_contribution_pln) !== null).sort((a, b) => Number(b.net_contribution_pln) - Number(a.net_contribution_pln))[0];
-        const worst = safeArray(item.asset_contributions).filter(row => num(row.net_contribution_pln) !== null).sort((a, b) => Number(a.net_contribution_pln) - Number(b.net_contribution_pln))[0];
-        const contributionName = row => row?.is_residual ? 'Cash & unattributed' : row?.name || row?.ticker || 'Holding';
-        const compare = value => num(value) === null ? 'Unavailable' : esc(pct(value));
-        const quarterHtml = [1, 2, 3, 4].map(number => {
-            const row = quarters.find(entry => Number(entry.quarter) === number);
-            const note = quarterStories.find(entry => Number(entry.quarter) === number);
-            return `<article class="ya-quarter"><div><span>Q${number}</span><strong class="${tone(row?.twr_pct)}">${esc(pct(row?.twr_pct))}</strong></div><p>${esc(note?.commentary || (row?.twr_pct == null ? 'Insufficient dated observations for a quarterly return.' : 'Quarterly time-weighted return.'))}</p></article>`;
-        }).join('');
-        const compareHtml = comparisonRows.length ? `<div class="ya-compare-table" role="table" aria-label="Comparable prior years"><div role="row" class="ya-compare-head"><span role="columnheader">Year</span><span role="columnheader">Portfolio TWR</span><span role="columnheader">Max drawdown</span><span role="columnheader">Compared through</span></div>${comparisonRows.map(row => `<div role="row"><span role="cell">${esc(row.year)}${row.is_partial ? ' · partial' : ''}</span><strong role="cell" class="${tone(row.twr_pct)}">${esc(pct(row.twr_pct))}</strong><span role="cell">${esc(pct(row.max_drawdown_pct))}</span><span role="cell">${esc(dateLabel(row.through_date))}</span></div>`).join('')}</div>` : '<p class="ya-unavailable">No like-for-like prior-year observations are available.</p>';
-        const benchmarkReturn = journey.benchmark_return_pct;
-        const spread = story.benchmark_spread_pp;
-        const marketName = journey.benchmark_name || journey.benchmark_id || 'Selected benchmark';
-        const athHtml = athDates.length ? athDates.map(date => `<li>${esc(dateLabel(date))}</li>`).join('') : '<li>No dated all-time-high events recorded.</li>';
-        const endingDrawdown = item.end_drawdown_pct;
-        return `
-        <main class="ya-report" data-field="yearly-audit-report" data-year="${esc(year)}">
-          <header class="ya-cover ${tone(returnValue)}">
-            <div class="ya-cover-top"><span class="ya-edition">ROASTFOLIO · YEARLY AUDIT</span><button class="ya-share" type="button" data-action="poster" aria-label="Create a private yearly summary poster">▧ <span>Poster</span></button></div>
-            <p class="ya-kicker">${year}${partial ? ` · year to date through ${esc(asOf)}` : ' · full year'}</p>
-            <h1>${esc(story.headline || `${year} portfolio review`)}</h1>
-            <p class="ya-summary">${esc(story.summary || 'Annual return is calculated from portfolio unit prices.')}</p>
-            <div class="ya-cover-metrics"><div><strong class="${tone(returnValue)}" data-field="yearly-return">${esc(pct(returnValue))}</strong><span>Portfolio time-weighted return</span></div><div><strong data-field="yearly-nominal-change">${esc(money(item.overall_nominal_change_pln))}</strong><span>Market gain, net of external flows</span></div><div><strong>${esc(dateLabel(item.start_date))}–${esc(asOf)}</strong><span>Observed period</span></div></div>
-            ${partial ? '<p class="ya-partial-note">Partial-year result. Missing months are not treated as zero.</p>' : ''}
-          </header>
-          <section class="ya-kpis" aria-label="Year summary"><div><span>Net cash flow</span><strong data-field="yearly-cash-flows">${esc(money(item.net_cash_flow_pln ?? item.cash_flow_pln))}</strong><small>External flows, not investment return</small></div><div><span>Deepest drawdown</span><strong class="is-negative">${esc(pct(item.max_drawdown_pct))}</strong><small>${esc(story.deepest_drawdown_story || 'From running unit-price high')}</small></div><div><span>Year-end from high</span><strong class="${tone(endingDrawdown)}">${esc(pct(endingDrawdown))}</strong><small>${esc(story.ending_story || '')}</small></div><div><span>All-time highs</span><strong>${esc(story.ath_count ?? athDates.length)}</strong><small>dated events during observed period</small></div></section>
-          <div class="ya-ath-events" data-field="yearly-ath-events"><strong>Performance highs</strong><ul>${athHtml}</ul></div>
-          <section class="ya-section"><div class="ya-section-heading"><span>01</span><div><h2>The year, month by month</h2><p>Monthly time-weighted returns. A gap means the period cannot be calculated from dated observations.</p></div></div>${monthlyJourney(item.monthly_returns)}<div class="ya-readout" aria-live="polite" data-field="month-readout">Select a month to inspect its return.</div><div class="ya-month-buttons">${safeArray(item.monthly_returns).map((row, index) => `<button type="button" data-month-index="${index}" aria-pressed="false" ${row.twr_pct == null ? 'aria-disabled="true" title="Return unavailable for this month"' : ''}><span>${esc(row.period || row.month)}</span><strong class="${tone(row.twr_pct)}">${esc(pct(row.twr_pct))}</strong></button>`).join('')}</div></section>
-          <section class="ya-section" data-field="yearly-quarterly-story"><div class="ya-section-heading"><span>02</span><div><h2>Four different quarters</h2><p>Quarterly returns are time-weighted and do not add up to the annual result.</p></div></div><div class="ya-quarters">${quarterHtml}</div></section>
-          <section class="ya-section ya-two-col"><div><div class="ya-section-heading"><span>03</span><div><h2>What moved the nominal result</h2><p>Contribution amounts in PLN, including an explicit residual where needed.</p></div></div>${contributionRows(item.asset_contributions)}</div><div class="ya-extremes"><h3>Contribution extremes</h3><p><span>Largest positive</span><strong>${esc(best ? contributionName(best) : 'Unavailable')}</strong></p><p><span>Largest negative</span><strong>${esc(worst ? contributionName(worst) : 'Unavailable')}</strong></p></div></section>
-          <section class="ya-section"><div class="ya-section-heading"><span>04</span><div><h2>The drawdown and recovery path</h2><p>Drawdown from running unit-price high; it is not the annual return.</p></div></div>${drawdownChart(item.drawdown_series)}<p class="ya-story-line">${esc(story.ending_story || '')}</p></section>
-                  <section class="ya-section ya-two-col"><div><div class="ya-section-heading"><span>05</span><div><h2>Trading activity</h2><p>Turnover is traded volume, not investment return.</p></div></div><div class="ya-trading" data-field="yearly-trading-activity"><div><span>Buys</span><strong>${esc(trading.buy_count ?? 'Unavailable')}</strong><small>${esc(money(trading.buy_total_pln))}</small></div><div><span>Sells</span><strong>${esc(trading.sell_count ?? 'Unavailable')}</strong><small>${esc(money(trading.sell_total_pln))}</small></div><div><span>Total turnover</span><strong>${esc(money(trading.turnover_pln))}</strong><small>${esc(trading.transaction_count ?? 'Unavailable')} BUY/SELL trades</small></div></div><p class="ya-story-line">${esc(story.activity_story || '')}</p></div><div><div class="ya-section-heading"><span>06</span><div><h2>Market context</h2><p>Portfolio return and benchmark spread use the same observed period.</p></div></div><div class="ya-benchmark" data-field="yearly-market-context"><p><span>Portfolio TWR</span><strong class="${tone(returnValue)}">${esc(compare(returnValue))}</strong></p><p><span>${esc(marketName)} · ${esc(journey.benchmark_currency || '')}</span><strong class="${tone(benchmarkReturn)}">${esc(compare(benchmarkReturn))}</strong></p><p><span>Spread</span><strong class="${tone(spread)}">${spread == null ? 'Unavailable' : `${Number(spread) > 0 ? '+' : ''}${Number(spread).toFixed(2)} pp`}</strong></p><small>${esc(story.benchmark_story || 'Benchmark comparison unavailable.')}${journey.benchmark_end_price_date ? ` Quote through ${esc(dateLabel(journey.benchmark_end_price_date))}.` : ''} Benchmark prices are in native currency and are not FX-adjusted to PLN.</small>${marketContext.length > 1 ? `<div class="ya-market-list">${marketContext.map(row => `<p><span>${esc(row.name)} · ${esc(row.currency)}</span><strong class="${tone(row.return_pct)}">${esc(compare(row.return_pct))}</strong><small>Quote through ${esc(dateLabel(row.end_price_date))}</small></p>`).join('')}</div>` : ''}</div></div></section>
-                  <section class="ya-section" data-field="yearly-prior-years"><div class="ya-section-heading"><span>07</span><div><h2>Against your previous years</h2><p>${partial ? `Like-for-like comparisons through ${esc(asOf)}.` : 'Prior full-year results; partial periods are labelled.'} Portfolio TWR is not the benchmark spread.</p></div></div>${compareHtml}</section>
-          <footer class="ya-footer">Based on dated portfolio snapshots through ${esc(asOf)}. Annual TWR uses unit prices; deposits and withdrawals are excluded from return.</footer>
-          <dialog class="ya-poster-dialog" aria-labelledby="ya-poster-title"><div class="ya-poster-actions"><h2 id="ya-poster-title">Your year, unwrapped</h2><button type="button" data-action="close-poster" aria-label="Close poster">×</button></div><canvas data-field="yearly-private-poster" width="1080" height="1350" aria-label="Private yearly poster with return percentages only"></canvas><button class="ya-download" type="button" data-action="download-poster">Download poster</button></dialog>
+        const story = item.story || {}, trading = item.trading_activity || {}, journey = item.journey || {};
+        const annual = num(item.overall_twr_pct), spread = num(story.benchmark_spread_pp);
+        const partial = Boolean(item.is_partial), asOf = dateLabel(item.as_of_date || item.end_date);
+        const headline = partial
+            ? annual === null ? 'Your year so far.' : annual < 0 ? 'A negative return so far.' : num(item.end_drawdown_pct) < 0 && num(story.ath_count) > 0 ? "You made a new high. You're now below it." : annual > 0 ? 'A positive return so far.' : 'Your year so far.'
+            : story.headline || `${item.year} portfolio review`;
+        const summary = partial ? `Portfolio time-weighted return ${pct(annual)} through ${asOf}.` : story.summary || '';
+        return `<main class="ya-report" data-field="yearly-audit-report" data-year="${esc(item.year)}">
+          <header class="ya-cover ${tone(annual)}"><div class="ya-cover-top"><div><strong class="ya-wordmark">roastfolio</strong><span class="ya-edition">YEARLY AUDIT</span></div><button class="ya-share" type="button" data-action="poster" aria-label="Create a private yearly summary poster">Share recap ↗</button></div><p class="ya-kicker">${esc(item.year)}${partial ? ` · year to date through ${esc(asOf)}` : ' · full year'}</p><h1>${esc(headline)}</h1><p class="ya-summary">${esc(summary)}</p><div class="ya-cover-metrics"><div><strong data-field="yearly-return">${esc(pct(annual))}</strong><span>Portfolio time-weighted return</span></div><div><strong data-field="yearly-nominal-change">${esc(money(item.overall_nominal_change_pln))}</strong><span>Market gain, net of external flows</span></div><div><strong>${spread === null ? 'Unavailable' : `${spread > 0 ? '+' : ''}${spread.toFixed(2)} pp`}</strong><span>vs ${esc(journey.benchmark_name || 'selected benchmark')}</span></div></div>${partial ? `<p class="ya-partial-note">Partial-year result · last observation ${esc(asOf)}</p>` : ''}</header>
+          <section class="ya-kpis" aria-label="Year summary"><div><span>Performance highs</span><strong>${esc(story.ath_count ?? list(item.ath_dates).length)}</strong><small>Observed unit-price highs</small></div><div><span>Deepest drawdown</span><strong class="${tone(item.max_drawdown_pct)}">${esc(pct(item.max_drawdown_pct))}</strong><small>From running unit-price high</small></div><div><span>${partial ? 'Current' : 'Year-end'} from high</span><strong class="${tone(item.end_drawdown_pct)}">${esc(pct(item.end_drawdown_pct))}</strong><small>As of ${esc(asOf)}</small></div><div><span>Net cash flow</span><strong data-field="yearly-cash-flows">${esc(money(item.net_cash_flow_pln ?? item.cash_flow_pln))}</strong><small>External flows, not return</small></div></section>
+          <section class="ya-section"><div class="ya-section-heading"><div><span class="ya-eyebrow">The journey</span><h2>The year, day by day</h2><p>Portfolio TWR and the selected benchmark share a baseline.</p></div></div>${window.YearlyAuditCharts.journey(item)}<p class="ya-readout" data-field="month-readout" aria-live="polite">Select a month to inspect its return.</p><div class="ya-month-buttons">${months(item)}</div><div class="ya-quarters" data-field="yearly-quarterly-story">${quarterRows(item)}</div></section>
+          <section class="ya-section ya-two-col"><div><div class="ya-section-heading"><div><span class="ya-eyebrow">The holdings</span><h2>What moved the nominal result</h2><p>Contributions in PLN, not holding returns.</p></div></div><div data-field="yearly-contributions">${contributions(item)}</div><p class="ya-note">Cash and unattributed amounts reconcile the contribution total to market gain.</p></div><div><div class="ya-section-heading"><div><span class="ya-eyebrow">Below the high</span><h2>Drawdown and recovery</h2><p>Drawdown from the running unit-price high.</p></div></div>${window.YearlyAuditCharts.drawdown(item)}</div></section>
+          <section class="ya-section"><div class="ya-section-heading"><div><span class="ya-eyebrow">Trading activity</span><h2>Activity over the year</h2><p>Turnover is BUY + SELL volume, not investment return.</p></div></div><div class="ya-trading" data-field="yearly-trading-activity"><div><span>Transactions</span><strong>${esc(trading.transaction_count ?? 'Unavailable')}</strong><small>BUY / SELL trades</small></div><div><span>Turnover</span><strong>${esc(volume(trading.turnover_pln))}</strong><small>Settled PLN amount</small></div></div>${activity(item)}</section>
+          <section class="ya-section"><div class="ya-section-heading"><div><span class="ya-eyebrow">Market context</span><h2>Your result alongside the markets</h2><p>Return differences are expressed in percentage points.</p></div></div><div data-field="yearly-market-context">${markets(item)}</div></section>
+          <section class="ya-section" data-field="yearly-prior-years"><div class="ya-section-heading"><div><span class="ya-eyebrow">A longer view</span><h2>How this year compares</h2><p>Portfolio TWR; drawdown is shown separately.</p></div></div>${previousYears(item)}</section>
+          <section class="ya-share-end"><div><span class="ya-eyebrow">Share your year</span><h2>Your year, in one image.</h2></div><button class="ya-share" type="button" data-action="poster">Share recap ↗</button></section>
+          <footer class="ya-footer">Based on dated portfolio observations through ${esc(asOf)}. Deposits and withdrawals do not create TWR.</footer>
         </main>`;
     }
 
-    function bind(root, item) {
-        const readout = root.querySelector('[data-field="month-readout"]');
-        root.querySelectorAll('[data-month-index]').forEach(button => button.addEventListener('click', () => {
-            const row = safeArray(item.monthly_returns)[Number(button.dataset.monthIndex)];
-            root.querySelectorAll('[data-month-index]').forEach(node => node.setAttribute('aria-pressed', String(node === button)));
-            if (readout) readout.textContent = `${row.period || `Month ${row.month}`}: ${row.twr_pct == null ? 'return unavailable from dated observations' : `${pct(row.twr_pct)} time-weighted return`}`;
-        }));
-        const dialog = root.querySelector('.ya-poster-dialog');
-        const canvas = dialog?.querySelector('canvas');
-        const drawPoster = () => {
-            if (!canvas) return;
-            const ctx = canvas.getContext('2d');
-            ctx.fillStyle = num(item.overall_twr_pct) < 0 ? '#f2c5b0' : num(item.overall_twr_pct) > 0 ? '#d0f5b0' : '#d4caf2';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = '#1c2c22';
-            ctx.textBaseline = 'top';
-            ctx.font = '700 34px sans-serif'; ctx.fillText('ROASTFOLIO · YEARLY AUDIT', 84, 86);
-            ctx.font = '700 66px sans-serif'; ctx.fillText(String(item.year), 84, 200);
-            ctx.font = '700 150px sans-serif'; ctx.fillText(pct(item.overall_twr_pct), 76, 350);
-            ctx.font = '500 34px sans-serif'; ctx.fillText('PORTFOLIO TIME-WEIGHTED RETURN', 88, 530);
-            ctx.font = '600 38px sans-serif';
-            const headline = String(item.story?.headline || 'Your year, unwrapped');
-            const words = headline.split(/\s+/); let line = ''; let y = 680;
-            words.forEach(word => { const test = `${line}${word} `; if (ctx.measureText(test).width > 900 && line) { ctx.fillText(line.trim(), 88, y); y += 54; line = `${word} `; } else line = test; });
-            if (line) ctx.fillText(line.trim(), 88, y);
-            ctx.font = '500 30px sans-serif'; ctx.fillText(`Deepest drawdown ${pct(item.max_drawdown_pct)}  ·  ${item.story?.ath_count ?? 0} all-time highs`, 88, 1170);
-            ctx.font = '400 24px sans-serif'; ctx.fillText('Percentages only · dated portfolio history', 88, 1240);
+    function openShare(item, opener) {
+        const dialog = document.createElement('dialog');
+        dialog.className = 'monthly-share-dialog';
+        dialog.setAttribute('aria-labelledby', 'yearly-share-title');
+        dialog.innerHTML = `<div class="monthly-share-top"><div><span>Your year, ready to go</span><h2 id="yearly-share-title">Share your recap.</h2></div><button type="button" data-close aria-label="Close share preview">×</button></div><div class="monthly-share-layout"><div class="monthly-share-preview"><canvas role="img" aria-label="Yearly recap poster preview"></canvas></div><div class="monthly-share-options"><h3>Make it yours.</h3><label><input type="checkbox" data-private checked> Hide PLN amounts</label><p>Returns and drawdowns are visible. Your identity, balances and holdings are never included.</p><p>Only this image is shared. Nothing is uploaded automatically.</p><button type="button" data-share disabled>Share image</button><button type="button" data-download disabled>Download PNG</button><button type="button" disabled>Email recap · coming later</button><p class="monthly-share-status" role="status" aria-live="polite">Preparing your image…</p></div></div>`;
+        document.body.appendChild(dialog);
+        const canvas = dialog.querySelector('canvas'), privacy = dialog.querySelector('[data-private]'), share = dialog.querySelector('[data-share]'), download = dialog.querySelector('[data-download]'), status = dialog.querySelector('[role="status"]');
+        let file = null, generation = 0;
+        const prepare = () => {
+            const version = ++generation;
+            file = null; share.disabled = download.disabled = true;
+            const model = {
+                title: `${item.year}${item.is_partial ? ' · YTD' : ''}`, edition: 'YEARLY EDITION', period: String(item.year),
+                headline: item.is_partial ? `Through ${dateLabel(item.as_of_date)}` : 'Your year in perspective.',
+                twr: pct(item.overall_twr_pct), direction: num(item.overall_twr_pct) === null || num(item.overall_twr_pct) === 0 ? 'neutral' : Number(item.overall_twr_pct) > 0 ? 'positive' : 'negative',
+                hideAmounts: privacy.checked, nominalChange: privacy.checked ? null : money(item.overall_nominal_change_pln), maxDrawdown: pct(item.max_drawdown_pct),
+                journey: { points: list(item.journey?.points).map(point => ({ date: point.date, portfolio_pct: num(point.portfolio_pct), benchmark_pct: num(point.benchmark_pct) })), benchmark_name: item.journey?.benchmark_name || 'Benchmark' }, benchmarks: {},
+            };
+            window.MonthlyAuditPresentation.drawPoster(canvas, model);
+            canvas.toBlob(blob => {
+                if (!blob || version !== generation || !dialog.open) return;
+                file = new File([blob], `roastfolio-${item.year}${privacy.checked ? '-private' : ''}.png`, { type: 'image/png' });
+                download.disabled = false;
+                share.disabled = !(navigator.share && navigator.canShare?.({ files: [file] }));
+                status.textContent = share.disabled ? 'Download the PNG to share it.' : 'Ready to share.';
+            }, 'image/png');
         };
-        root.querySelector('[data-action="poster"]')?.addEventListener('click', () => { drawPoster(); dialog?.showModal(); });
-        root.querySelector('[data-action="close-poster"]')?.addEventListener('click', () => dialog?.close());
-        root.querySelector('[data-action="download-poster"]')?.addEventListener('click', () => {
-            if (!canvas) return;
-            const link = document.createElement('a'); link.download = `roastfolio-year-${item.year}.png`; link.href = canvas.toDataURL('image/png'); link.click();
-        });
+        privacy.addEventListener('change', prepare);
+        download.addEventListener('click', () => { if (!file) return; const url = URL.createObjectURL(file), link = document.createElement('a'); link.href = url; link.download = file.name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 30000); });
+        share.addEventListener('click', async () => { if (!file) return; try { await navigator.share({ files: [file], title: `Roastfolio · ${item.year}` }); } catch (error) { if (error.name !== 'AbortError') status.textContent = 'Sharing unavailable. Download the PNG instead.'; } });
+        dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
+        dialog.addEventListener('close', () => { generation++; dialog.remove(); if (opener?.isConnected) opener.focus(); }, { once: true });
+        dialog.showModal(); prepare();
     }
 
-    window.YearlyAudit = { render, bind };
+    function bind(root, item) {
+        window.YearlyAuditCharts.bind(root, item);
+        const tooltip = document.createElement('div');
+        tooltip.className = 'ya-hover-tooltip';
+        tooltip.setAttribute('role', 'tooltip');
+        tooltip.hidden = true;
+        root.querySelector('.ya-report')?.appendChild(tooltip);
+        const moveTooltip = event => {
+            const bounds = tooltip.getBoundingClientRect();
+            tooltip.style.left = `${Math.max(8, Math.min(window.innerWidth - bounds.width - 8, event.clientX + 14))}px`;
+            tooltip.style.top = `${Math.max(8, Math.min(window.innerHeight - bounds.height - 8, event.clientY + 14))}px`;
+        };
+        root.querySelectorAll('[data-lake-detail], [data-activity-detail], [data-market-detail]').forEach(target => {
+            target.addEventListener('pointerenter', event => {
+                if (event.pointerType !== 'mouse') return;
+                tooltip.textContent = target.dataset.lakeDetail || target.dataset.activityDetail || target.dataset.marketDetail;
+                tooltip.hidden = false;
+                moveTooltip(event);
+            });
+            target.addEventListener('pointermove', event => { if (!tooltip.hidden) moveTooltip(event); });
+            target.addEventListener('pointerleave', () => { tooltip.hidden = true; });
+        });
+        root.querySelectorAll('[data-activity-detail], [data-market-detail]').forEach(button => {
+            const show = () => {
+                const isMarket = button.hasAttribute('data-market-detail');
+                const readout = root.querySelector(isMarket ? '[data-field="market-readout"]' : '[data-field="activity-readout"]');
+                if (readout) readout.textContent = isMarket ? button.dataset.marketDetail : button.dataset.activityDetail;
+                button.classList.add('is-selected');
+            };
+            const hide = () => button.classList.remove('is-selected');
+            button.addEventListener('pointerenter', show); button.addEventListener('pointerleave', hide); button.addEventListener('focus', show); button.addEventListener('blur', hide); button.addEventListener('click', show);
+        });
+        root.querySelectorAll('[data-action="poster"]').forEach(button => button.addEventListener('click', () => openShare(item, button)));
+    }
+
+    window.YearlyAudit = Object.freeze({ render, bind });
 })();

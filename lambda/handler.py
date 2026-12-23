@@ -2833,7 +2833,7 @@ def monthly_wraps_handler(event: dict) -> dict:
         refresh = str(_query_value(event, "refresh", "") or "").strip().lower() in ("1", "true", "yes")
         item = table.get_item(Key={"PK": partition_key, "SK": f"WRAP#YEAR#{year:04d}"}).get("Item")
         generated_today = bool(item and str(item.get("generated_at") or "").startswith(now.date().isoformat()))
-        if item and not refresh and (year < now.year or generated_today):
+        if item and item.get("schema_version") == 2 and not refresh and (year < now.year or generated_today):
             return _resp(200, {"item": item})
         try:
             import wrap_generator
