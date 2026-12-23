@@ -1158,7 +1158,21 @@
 #monthly-audit-root .ya-key-market::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--ma-accent); }
 #monthly-audit-root .ya-key-ath { color: var(--ma-positive); }
 #monthly-audit-root .ya-journey-chart, #monthly-audit-root .ya-drawdown-svg { display: block; width: 100%; height: auto; overflow: visible; }
-#monthly-audit-root .ya-journey-chart { height: 280px; }
+#monthly-audit-root .ya-journey-wrap { position: relative; }
+#monthly-audit-root .ya-journey-chart { height: 280px; cursor: crosshair; touch-action: pan-y; }
+#monthly-audit-root .ya-journey-cursor line { stroke: var(--ma-muted); stroke-width: 1; vector-effect: non-scaling-stroke; }
+#monthly-audit-root .ya-cursor-portfolio { fill: var(--ma-chart); }
+#monthly-audit-root .ya-cursor-benchmark { fill: var(--ma-accent); }
+#monthly-audit-root .ya-journey-tooltip { position: absolute; z-index: 2; max-width: min(320px, 90%); padding: 10px 12px; border: 1px solid var(--ma-border); border-radius: 6px; background: var(--ma-bg); color: var(--ma-text); box-shadow: 0 4px 16px #0003; font-size: 12px; line-height: 1.5; pointer-events: none; }
+#monthly-audit-root .ya-grid { stroke: var(--ma-border); stroke-width: 1; stroke-dasharray: 4 5; vector-effect: non-scaling-stroke; }
+#monthly-audit-root .ya-journey-chart .ya-zero { stroke: var(--ma-muted); stroke-width: 2; stroke-dasharray: none; vector-effect: non-scaling-stroke; }
+#monthly-audit-root .ya-contribution-scroll { max-height: 220px; overflow-y: auto; overscroll-behavior: contain; }
+#monthly-audit-root .ya-other-holdings { margin-top: 10px; }
+#monthly-audit-root .ya-other-holdings summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--ma-text); font-size: 13px; }
+#monthly-audit-root .ya-other-holdings summary::before { content: '▸'; margin-right: 8px; }
+#monthly-audit-root .ya-other-holdings[open] summary::before { content: '▾'; }
+#monthly-audit-root .ya-residual { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--ma-border); }
+#monthly-audit-root .ya-contribution i.ya-contribution-unavailable { background: transparent; }
 #monthly-audit-root .ya-journey-chart text, #monthly-audit-root .ya-drawdown-svg text { fill: var(--ma-muted); font-size: 11px; }
 #monthly-audit-root .ya-journey-chart .ya-ath-star { fill: var(--ma-positive); font-size: 15px; }
 #monthly-audit-root .ya-series path { fill: none; stroke-width: 2.5; vector-effect: non-scaling-stroke; }

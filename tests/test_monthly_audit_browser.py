@@ -602,8 +602,8 @@ def test_yearly_audit_render_interaction_privacy_and_responsive(page, width, the
     }""")
     report = page.locator('[data-field="yearly-audit-report"]')
     assert report.is_visible()
-    assert "year to date through 30 Sept 2025" in report.locator(".ya-kicker").inner_text()
-    assert "Partial-year result" in report.inner_text()
+    assert report.locator(".ya-kicker").inner_text() == "2025"
+    assert "through 30 Sept 2025" in report.locator(".ya-summary").inner_text()
     assert 'Unavailable' in report.locator('[data-month-index="1"]').get_attribute('aria-label')
     assert report.locator(".ya-month-buttons button").count() == 3
     assert report.locator('.ya-month-buttons button').evaluate_all("buttons => buttons.every(button => button.scrollWidth <= button.clientWidth + 1)")
@@ -636,6 +636,14 @@ def test_yearly_daily_charts_lakes_activity_and_market_interactions(page):
     assert chart.locator('.ya-series-portfolio circle').count() == 4
     assert chart.locator('.ya-series-benchmark circle').count() == 3
     assert chart.locator('.ya-series-portfolio').count() == 3
+    assert chart.locator('.ya-series-benchmark').count() == 2
+    assert 'L' in chart.locator('.ya-series-benchmark path').first.get_attribute('d')
+    chart.focus()
+    page.keyboard.press('ArrowRight')
+    assert chart.get_attribute('aria-valuenow') == '1'
+    readout = report.locator('[data-field="yearly-journey-tooltip"]')
+    assert '3 Jan 2025' in readout.inner_text() and 'Portfolio -8.10%' in readout.inner_text()
+    assert 'WIG +1.00%' in readout.inner_text()
     report.locator('[data-month-index="0"]').click()
     highlight = chart.locator('.ya-month-highlight')
     assert highlight.get_attribute('visibility') == 'visible'
@@ -651,6 +659,7 @@ def test_yearly_daily_charts_lakes_activity_and_market_interactions(page):
     assert 'Open at 31 Mar 2025' in report.locator('[data-field="lake-readout"]').inner_text()
     assert 'incomplete observations' in report.locator('[data-field="lake-readout"]').inner_text()
     assert not report.locator('.ya-lake-line').nth(1).get_attribute('d').endswith(' 14')
+    assert report.locator('.ya-lake-line').nth(1).get_attribute('d').startswith('M676.00 ')
     activity = report.locator('[data-activity-detail]').first
     activity.hover()
     assert '2 BUY / SELL transactions' in report.locator('[data-field="activity-readout"]').inner_text()
@@ -667,6 +676,105 @@ def test_yearly_daily_charts_lakes_activity_and_market_interactions(page):
         {date:'2025-01-01',drawdown_pct:-4.17,peak_date:'2024-12-29',lake_depth_pct:-25,lake_incomplete:false},
         {date:'2025-01-02',drawdown_pct:0,peak_date:'2025-01-02'}]})""")
     assert 'deepest observed -25.00%' in prior_depth
+
+
+def test_yearly_holdings_rank_absolute_changes_and_keep_remaining_accessible(page):
+    page.evaluate("""() => {
+        const values = [10, -400, 30, -90, 200, -600, 5, null, 4, 3, 2, 1, -1, -2, -3];
+        const holdings = values.map((value, index) => ({ticker: `H${index}`, net_contribution_pln: value}));
+        holdings.splice(1, 0, {ticker: 'CASH_OTHER', name: 'Cash and other', is_residual: true, net_contribution_pln: 9000});
+        const item = {...yearlyFixture, asset_contributions: holdings};
+        const root = document.querySelector('#monthly-audit-root');
+        root.innerHTML = YearlyAudit.render(item);
+        YearlyAudit.bind(root, item);
+    }""")
+    section = page.locator('[data-field="yearly-contributions"]')
+    assert section.locator(':scope > .ya-contribution span').all_inner_texts() == ['H5', 'H1', 'H4', 'H3', 'H2']
+    details = section.locator('details')
+    assert details.locator('summary').inner_text() == 'Other holdings (10)'
+    assert not details.locator('.ya-contribution-scroll').is_visible()
+    details.locator('summary').click()
+    assert details.locator('.ya-contribution-scroll').is_visible()
+    assert details.locator('.ya-contribution span').all_inner_texts() == ['H0', 'H6', 'H8', 'H9', 'H14', 'H10', 'H13', 'H11', 'H12', 'H7']
+    assert details.locator('.ya-contribution-scroll').evaluate('element => element.scrollHeight > element.clientHeight')
+    assert 'Unavailable' in details.inner_text()
+    assert 'Cash and other' in section.locator('.ya-residual').inner_text()
+
+
+def test_yearly_benchmark_line_joins_weekend_quotes_without_filling_gaps(page):
+    result = page.evaluate("""() => {
+        const points = [
+            {date:'2025-01-03', portfolio_pct:0, benchmark_pct:0},
+            {date:'2025-01-04', portfolio_pct:1, benchmark_pct:null},
+            {date:'2025-01-05', portfolio_pct:2, benchmark_pct:null},
+            {date:'2025-01-06', portfolio_pct:3, benchmark_pct:2},
+            {date:'2025-01-20', portfolio_pct:4, benchmark_pct:3},
+        ];
+        const container = document.createElement('div');
+        container.innerHTML = YearlyAuditCharts.journey({journey:{benchmark_name:'WIG',benchmark_currency:'PLN',points}});
+        const paths = [...container.querySelectorAll('.ya-series-benchmark path')].map(path => path.getAttribute('d'));
+        return {paths, dots:container.querySelectorAll('.ya-series-benchmark circle').length};
+    }""")
+    assert len(result['paths']) == 2 and 'L' in result['paths'][0]
+    assert result['dots'] == 3
+    no_benchmark = page.evaluate("""() => YearlyAuditCharts.journey({journey:{points:[
+        {date:'2025-01-01',portfolio_pct:0,benchmark_pct:null},
+        {date:'2025-01-02',portfolio_pct:2,benchmark_pct:null}]}})""")
+    assert 'Benchmark return history unavailable' in no_benchmark
+    assert 'ya-series-benchmark' not in no_benchmark
+
+
+@pytest.mark.skipif(not (ROOT / 'src/test-comments.html').exists(), reason='Local review page is intentionally gitignored')
+def test_yearly_comment_review_uses_local_feedback_and_preserves_monthly(browser):
+    import json
+    from urllib.parse import urlsplit
+
+    context = browser.new_context(viewport={"width": 390, "height": 844})
+    page = context.new_page()
+    posts = []
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    sample = [{"templateId": "monthly-test", "scenarioKey": "MONTHLY_TEST",
+               "messageTemplate": "Monthly comment", "intensity": "gentle"}]
+
+    def handle(route):
+        path = urlsplit(route.request.url).path
+        if route.request.method != 'GET':
+            posts.append(path)
+            route.fulfill(status=200, json={})
+        elif path in ('/test-templates', '/test-monthly-comments'):
+            route.fulfill(status=200, json=sample)
+        elif path == '/scripts/config.js':
+            route.fulfill(status=200, content_type='application/javascript', body='')
+        elif path in ('/test-comments.html', '/scripts/yearly-audit.js', '/scripts/yearly-audit-charts.js', '/data/yearly-commentary-review.json'):
+            content_type = 'text/html' if path.endswith('.html') else 'application/json' if path.endswith('.json') else 'application/javascript'
+            route.fulfill(status=200, content_type=content_type, body=(ROOT / 'src' / path.lstrip('/')).read_text())
+        else:
+            route.fulfill(status=404, body='')
+
+    page.route('https://review.example/**', handle)
+    page.goto('https://review.example/test-comments.html')
+    page.locator('#tab-btn-yearly.active').wait_for()
+    assert page.locator('#tab-yearly-badge').inner_text() == '32 / 32'
+    assert 'Your year so far.' in page.locator('#active-card').inner_text()
+    page.select_option('#scenario-filter', label='Year to date')
+    page.locator('#btn-keep').click()
+    assert page.evaluate("JSON.parse(localStorage.getItem('roastfolio.feedback.yearly')).YTD_MISSING") == 'stay'
+    page.locator('#btn-next').click()
+    assert "You made a new high. You're now below it." in page.locator('#active-card').inner_text()
+    page.locator('#btn-remove').click()
+    assert page.evaluate("JSON.parse(localStorage.getItem('roastfolio.feedback.yearly')).YTD_HIGH_BELOW") == 'remove'
+    assert posts == []
+    page.locator('#tab-btn-monthly').click()
+    assert 'Monthly comment' in page.locator('#active-card').inner_text()
+    page.locator('#tab-btn-yearly').click()
+    assert page.locator('#stats').inner_text() == '2 of 32 reviewed'
+    assert not page.evaluate('document.documentElement.scrollWidth > innerWidth')
+    page.reload()
+    page.locator('#tab-btn-yearly.active').wait_for()
+    assert page.locator('#stats').inner_text() == '2 of 32 reviewed'
+    assert not errors
+    context.close()
 
 
 def test_yearly_type_switch_fetches_report_and_handles_missing_year(page):

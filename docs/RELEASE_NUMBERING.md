@@ -1,8 +1,8 @@
 # Roastfolio Release Numbering & Versioning Policy
 
 **Owner:** TOMINEX  
-**Current Release:** `16.1.0`
-*Target Release Numbering Standard — v16.1.0*
+**Current Release:** `16.2.0`
+*Target Release Numbering Standard — v16.2.0*
 
 ---
 
@@ -52,7 +52,9 @@ A Service release increment indicates **defect corrections, stability fixes, or 
 
 ## 3. Active Release State
 
-* **Current Active Release:** `16.1.0`
+* **Current Active Release:** `16.2.0`
+  * **Minor 2:** Refined Yearly Audit with a readable portfolio and benchmark journey, daily inspection, the five largest absolute holding contributions and a scrollable list of other holdings. Added a local yearly commentary review dataset generated from existing rules.
+* **Previous Active Release:** `16.1.0`
   * **Minor 1:** Updated Yearly Audit with daily return and performance-high charts, interactive drawdown lakes and monthly trading activity, market comparisons and a monthly-style private share preview.
 * **Previous Active Release:** `16.0.0`
   * **Major 16:** Added the Yearly Audit to History / Summaries with annual unit-price TWR, dated monthly and quarterly returns, deterministic factual commentary, contribution and drawdown analysis, benchmark context, prior-year comparisons, and a local privacy-first poster.
