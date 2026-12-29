@@ -558,6 +558,7 @@ def _asset_values_at_boundaries(
     for portfolio_id, transactions in ledgers.items():
         portfolio = portfolios.get_portfolio(user_id, portfolio_id) or {}
         currency = str(portfolio.get("currency") or "PLN")
+        saved_names = _saved_holding_names(user_id, portfolio_id)
         boundary_holdings = {
             start_date: snapshots._holdings_at_date(transactions, start_date, currency),
             end_date: snapshots._holdings_at_date(transactions, end_date, currency),
@@ -588,12 +589,24 @@ def _asset_values_at_boundaries(
                         target["CASH"] += cash_val
                         names["CASH"] = "Cash"
                     continue
-                names[ticker] = next(
+                names[ticker] = saved_names.get(ticker) or next(
                     (str(tx.get("name")) for tx in reversed(transactions) if str(tx.get("ticker") or tx.get("holdingId") or "").upper() == ticker and tx.get("name")),
                     ticker,
                 )
                 target[ticker] += _holding_value(holding, price_history, boundary_date, currency)
     return dict(start_values), dict(end_values), names
+
+
+def _saved_holding_names(user_id: str, portfolio_id: str) -> dict[str, str]:
+    names = {}
+    for holding in portfolios.list_holdings(user_id, portfolio_id):
+        name = str(holding.get("name") or "").strip()
+        if not name:
+            continue
+        for key in (holding.get("ticker"), holding.get("holdingId")):
+            if key:
+                names[str(key).upper()] = name
+    return names
 
 
 def _build_end_allocation(end_values: dict[str, Decimal], names: dict[str, str]) -> list[dict]:
@@ -647,7 +660,7 @@ def _asset_contributions(user_id: str, ledgers: dict[str, list[dict]], start: da
             ticker = str(transaction.get("ticker") or transaction.get("holdingId") or "").upper()
             if not ticker or ticker == "CASH":
                 continue
-            names[ticker] = str(transaction.get("name") or names.get(ticker) or ticker)
+            names.setdefault(ticker, str(transaction.get("name") or ticker))
             transaction_type = str(transaction.get("type") or "").upper()
             if transaction_type == "BUY":
                 activity[ticker]["buys"] += _transaction_value(transaction)
@@ -986,7 +999,7 @@ def _yearly_performance_highs(items: list[dict], start: date, end_exclusive: dat
     return highs
 
 
-def _yearly_positions(portfolio_rows: list[dict], ledgers: dict[str, list[dict]], start: date, cutoff: date) -> dict:
+def _yearly_positions(user_id: str, portfolio_rows: list[dict], ledgers: dict[str, list[dict]], start: date, cutoff: date) -> dict:
     """Value holdings from the eve of the year through the cutoff, using one price download."""
     eve = (start - timedelta(days=1)).isoformat()
     wallet_currency = {str(row["portfolioId"]): str(row.get("currency") or "PLN") for row in portfolio_rows}
@@ -996,13 +1009,14 @@ def _yearly_positions(portfolio_rows: list[dict], ledgers: dict[str, list[dict]]
     currencies: set[str] = set()
     for portfolio_id, transactions in ledgers.items():
         currency = wallet_currency.get(portfolio_id, "PLN")
+        names.update(_saved_holding_names(user_id, portfolio_id))
         trade_days = {str(tx.get("transactionDate") or "")[:10] for tx in transactions}
         days = sorted({eve} | {day for day in trade_days if start.isoformat() <= day <= cutoff.isoformat()})
         timelines[portfolio_id] = {day: snapshots._holdings_at_date(transactions, day, currency) for day in days}
         for transaction in transactions:
             key = str(transaction.get("ticker") or transaction.get("holdingId") or "").upper()
             if key and key != "CASH" and transaction.get("name"):
-                names[key] = str(transaction["name"])
+                names.setdefault(key, str(transaction["name"]))
         for holding in (item for holdings in timelines[portfolio_id].values() for item in holdings):
             symbol = str(holding.get("ticker") or "")
             if not symbol or symbol.upper().startswith("TFI:"):
@@ -1166,7 +1180,7 @@ def generate_yearly_wrap(user_id: str, year: int, *, benchmark_id: str | None = 
                                    "transaction_count": activity["transaction_count"],
                                    "turnover_pln": activity["turnover_pln"]})
 
-    positions = _yearly_positions(portfolio_rows, ledgers, start, cutoff)
+    positions = _yearly_positions(user_id, portfolio_rows, ledgers, start, cutoff)
     assets = _asset_contributions(user_id, ledgers, start, end_exclusive, positions["prices"])
     positions["start_allocation"] = _mark_sold_positions(
         positions["start_allocation"], assets.get("end_allocation", []), year_transactions
