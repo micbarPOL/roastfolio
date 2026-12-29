@@ -26,7 +26,7 @@ ZERO = Decimal("0")
 MONEY = Decimal("0.01")
 PCT = Decimal("0.0001")
 MARKET_CONTEXT_IDS = ("WIG", "DAX", "FTSE100", "SP500", "NASDAQ", "MSCI_WORLD")
-YEARLY_SCHEMA_VERSION = 3
+YEARLY_SCHEMA_VERSION = 4
 
 
 def _decimal(value: Any) -> Decimal:
@@ -617,6 +617,23 @@ def _build_end_allocation(end_values: dict[str, Decimal], names: dict[str, str])
     return rows
 
 
+def _mark_sold_positions(start_allocation: list[dict], end_allocation: list[dict], transactions: list[dict]) -> list[dict]:
+    end_tickers = {str(row.get("ticker") or "").upper() for row in end_allocation}
+    last_sales: dict[str, str] = {}
+    for transaction in transactions:
+        if str(transaction.get("type") or "").upper() != "SELL":
+            continue
+        ticker = str(transaction.get("ticker") or transaction.get("holdingId") or "").upper()
+        sold_date = str(transaction.get("transactionDate") or "")[:10]
+        if ticker and sold_date:
+            last_sales[ticker] = max(last_sales.get(ticker, ""), sold_date)
+    return [
+        {**row, "sold_date": last_sales.get(str(row.get("ticker") or "").upper())}
+        if row.get("ticker") and str(row.get("ticker")).upper() not in end_tickers else row
+        for row in start_allocation
+    ]
+
+
 def _asset_contributions(user_id: str, ledgers: dict[str, list[dict]], start: date, next_month: date,
                          shared_prices: dict | None = None) -> dict:
     start_values, end_values, names = _asset_values_at_boundaries(
@@ -1151,6 +1168,9 @@ def generate_yearly_wrap(user_id: str, year: int, *, benchmark_id: str | None = 
 
     positions = _yearly_positions(portfolio_rows, ledgers, start, cutoff)
     assets = _asset_contributions(user_id, ledgers, start, end_exclusive, positions["prices"])
+    positions["start_allocation"] = _mark_sold_positions(
+        positions["start_allocation"], assets.get("end_allocation", []), year_transactions
+    )
     contributions = list(assets.get("contributions") or [])
     contribution_total = sum((_decimal(row.get("net_contribution_pln")) for row in contributions), ZERO)
     residual = _money(_decimal(overall["nominal_change_pln"]) - contribution_total)

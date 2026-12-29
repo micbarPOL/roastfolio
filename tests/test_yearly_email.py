@@ -57,7 +57,8 @@ def letter_document(**overrides):
     names = {"CDR": "CD Projekt", "IWDA": "ETF World", "DNP": "Dino", "KGH": "KGHM", "NVDA": "NVIDIA", "PKO": "PKO BP", "CASH": "Cash"}
 
     def allocation(source):
-        return [{"ticker": key, "name": names.get(key, key), "value_pln": Decimal(value), "is_cash": key == "CASH"}
+        return [{"ticker": key, "name": names.get(key, key), "value_pln": Decimal(value), "is_cash": key == "CASH",
+             **({"sold_date": "2026-09-10"} if key == "PKO" else {})}
                 for key, value in source.items()]
 
     points, highs = daily_journey(index)
@@ -108,8 +109,9 @@ def test_letter_tells_the_year_with_amounts():
     assert "142 trades, 23 investments." in text
     assert "On 4 April it reached 6 120 PLN, or 54% of your portfolio." in text
     assert "You start 2027 with 6 holdings and 6% in cash." in text
-    assert "XTB: 10.0% -> 33.0%" in text and "Big at the start, not in the list above: PKO BP (25.0%, sold)" in text
-    assert "Your total turnover was 38 900 PLN: 20 100 PLN bought and 18 800 PLN sold. That is 3.0 times your average portfolio value." in text
+    assert "XTB: 10.0% -> 33.0%" in text and "PKO BP: 25.0% -> Sold on 10 September" in text
+    assert "Your total turnover was 38 900 PLN. That is 3.0 times your average portfolio value." in text
+    assert "20 100 PLN bought" not in text and "18 800 PLN sold" not in text
     assert "Your return was higher than 3 of 3 markets." in text and "MSCI World: No data" in text
 
 
@@ -145,16 +147,42 @@ def test_only_three_biggest_wallets_are_listed():
     assert "First" in markup and "Third" in markup and "Small" not in markup and "Tiny" not in markup
 
 
-def test_then_and_now_lists_ten_biggest_and_former_leaders():
-    end = [{"ticker": f"N{i:02d}", "name": f"New{i:02d}", "value_pln": 1000 - i} for i in range(14)]
-    start = [{"ticker": "OLD", "name": "Former", "value_pln": 600}, {"ticker": "N13", "name": "New13", "value_pln": 400}]
-    rows, dropped = yearly_email._allocation_rows({"start_allocation": start, "end_allocation": end})
-    assert [row["name"] for row in rows] == [f"New{i:02d}" for i in range(10)] + ["Everything else"]
-    assert [row["name"] for row in dropped] == ["Former", "New13"]
-    assert sum(row["start"][1] for row in rows) == pytest.approx(100) and sum(row["end"][1] for row in rows) == pytest.approx(100)
-    text = yearly_email.render_yearly_letter(PROFILE, letter_document(start_allocation=start, end_allocation=end))[1]
-    assert "14 holdings and 0% in cash. Here are the 10 biggest." in text
-    assert "Former (60.0%, sold), New13 (40.0%, now 7.1%)" in text
+def test_then_and_now_uses_allocation_thresholds_and_sale_dates():
+    start = [
+        {"ticker": "A", "name": "StartBig", "value_pln": 110},
+        {"ticker": "SOLD", "name": "Sold", "value_pln": 120, "sold_date": "2026-06-12"},
+        {"ticker": "B", "name": "ExactlyTen", "value_pln": 100},
+        {"ticker": "EXACT10", "name": "ExactlyTenNoEnd", "value_pln": 100},
+        *[{"ticker": f"S{i}", "name": f"Small{i}", "value_pln": 57} for i in range(10)],
+    ]
+    end = [
+        {"ticker": "A", "name": "StartBig", "value_pln": 40},
+        {"ticker": "B", "name": "ExactlyTen", "value_pln": 50},
+        {"ticker": "TINY", "name": "Tiny", "value_pln": 49},
+        {"ticker": "BIG", "name": "EndBig", "value_pln": 861},
+    ]
+    rows, shown = yearly_email._allocation_rows({"start_allocation": start, "end_allocation": end})
+    assert {row["name"] for row in shown} == {"StartBig", "SOLD", "ExactlyTen", "EndBig"}
+    assert rows[-1]["name"] == "Other holdings"
+    assert all(row["name"] != "Tiny" for row in shown)
+    chapter, text = yearly_email._allocation_chapter(
+        letter_document(start_allocation=start, end_allocation=end), hide_cash=False
+    )
+    assert "The table shows holdings over 10% at the start or at least 5%" in chapter
+    assert "Sold on 12 June" in chapter and "SOLD: 12.0% -> Sold on 12 June" in text
+    assert "StartBig" in chapter and "4.0%</td>" not in chapter
+    assert "ExactlyTen" in chapter and "Tiny" not in chapter and "Small0" not in chapter
+
+
+def test_yearly_wrap_marks_fully_sold_start_positions():
+    start = [{"ticker": "ABC", "value_pln": Decimal("200"), "weight_pct": Decimal("20")}]
+    end = [{"ticker": "XYZ", "value_pln": Decimal("1000")}]
+    transactions = [
+        {"type": "SELL", "ticker": "ABC", "transactionDate": "2025-03-04"},
+        {"type": "SELL", "ticker": "ABC", "transactionDate": "2025-04-08"},
+    ]
+    marked = wrap_generator._mark_sold_positions(start, end, transactions)
+    assert marked[0]["sold_date"] == "2025-04-08"
 
 
 def test_journey_png_and_highs():

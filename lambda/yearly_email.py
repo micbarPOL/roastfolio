@@ -23,7 +23,6 @@ GOLD = "#fbbf24"
 MUTED = "#94a3b8"
 TABLE = '<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0"'
 CHART_ID = "journey"
-TOP_HOLDINGS = 10
 TOP_WALLETS = 3
 HOLDING_COLORS = (*email_service._ALLOCATION_COLORS, "#fb7185", "#a3e635")
 
@@ -351,8 +350,7 @@ def _turnover_story(document: dict, hide_cash: bool) -> str:
     ratio = f"{turnover / (sum(known) / len(known)):.1f} times your average portfolio value" if known else ""
     if hide_cash:
         return f"Your total turnover was {_bold(ratio)}." if ratio else ""
-    bought, sold = _money(trading.get("buy_total_pln")), _money(trading.get("sell_total_pln"))
-    story = f"Your total turnover was {_bold(_money(turnover))}: {bought} bought and {sold} sold."
+    story = f"Your total turnover was {_bold(_money(turnover))}."
     return story + (f" That is {ratio}." if ratio else "")
 
 
@@ -423,35 +421,45 @@ def _activity_chapter(document: dict, hide_cash: bool) -> tuple[str, str]:
 
 
 def _allocation_rows(document: dict) -> tuple[list[dict], list[dict]]:
-    """Return the year-end top holdings with cash, and former top holdings that dropped out."""
+    """Return threshold-qualified holdings and an aggregate for the stacked bars."""
     sides = {}
     for side in ("start", "end"):
         values = [row for row in document.get(f"{side}_allocation") or [] if (_number(row.get("value_pln")) or 0) > 0]
         total = sum(float(row["value_pln"]) for row in values)
         sides[side] = {str(row["ticker"]): (float(row["value_pln"]), float(row["value_pln"]) / total * 100, row) for row in values}
     empty = (0.0, 0.0, {})
-    rows = []
+    all_rows = []
     for ticker in set(sides["start"]) | set(sides["end"]):
         start, end = sides["start"].get(ticker, empty), sides["end"].get(ticker, empty)
         source = end[2] or start[2]
-        rows.append({"name": "Cash" if source.get("is_cash") else email_service._resolve_holding_display_name(source.get("name"), ticker, max_length=20),
-                     "is_cash": bool(source.get("is_cash")), "start": start[:2], "end": end[:2]})
-    holdings = [row for row in rows if not row["is_cash"]]
-    by_end = sorted(holdings, key=lambda row: (-row["end"][1], row["name"]))
-    shown = [row for row in by_end if row["end"][1]][:TOP_HOLDINGS]
-    by_start = sorted((row for row in holdings if row["start"][1]), key=lambda row: (-row["start"][1], row["name"]))
-    dropped = [row for row in by_start[:TOP_HOLDINGS] if row not in shown]
-    rest = [row for row in holdings if row not in shown]
-    for row, color in zip(shown, HOLDING_COLORS):
-        row["color"] = color
-    if rest:
-        combined = {side: (sum(row[side][0] for row in rest), sum(row[side][1] for row in rest)) for side in ("start", "end")}
-        shown = shown + [{"name": "Everything else", "color": email_service._ALLOCATION_OTHER_COLOR, **combined}]
-    return shown + [{**row, "color": email_service._ALLOCATION_CASH_COLOR} for row in rows if row["is_cash"]], dropped
+        all_rows.append({
+            "ticker": ticker,
+            "name": "Cash" if source.get("is_cash") else email_service._resolve_holding_display_name(source.get("name"), ticker, max_length=20),
+            "is_cash": bool(source.get("is_cash")),
+            "start": start[:2],
+            "end": end[:2],
+            "sold_date": start[2].get("sold_date"),
+        })
+    holdings = [row for row in all_rows if not row["is_cash"]]
+    shown = [row for row in holdings if row["start"][1] > 10 or row["end"][1] >= 5]
+    shown.sort(key=lambda row: (-row["end"][1], -row["start"][1], row["name"]))
+    for index, row in enumerate(shown):
+        row["color"] = HOLDING_COLORS[index % len(HOLDING_COLORS)]
+    hidden = [row for row in holdings if row not in shown]
+    bars = list(shown)
+    if hidden:
+        bars.append({
+            "name": "Other holdings",
+            "color": email_service._ALLOCATION_OTHER_COLOR,
+            **{side: (sum(row[side][0] for row in hidden), sum(row[side][1] for row in hidden)) for side in ("start", "end")},
+            "is_other": True,
+        })
+    bars.extend({**row, "color": email_service._ALLOCATION_CASH_COLOR} for row in all_rows if row["is_cash"])
+    return bars, shown
 
 
 def _allocation_chapter(document: dict, hide_cash: bool) -> tuple[str, str]:
-    rows, dropped = _allocation_rows(document)
+    rows, shown = _allocation_rows(document)
     if not any(row["end"][1] for row in rows):
         return "", ""
     has_start = any(row["start"][1] for row in rows)
@@ -460,8 +468,7 @@ def _allocation_chapter(document: dict, hide_cash: bool) -> tuple[str, str]:
     cash = sum(row["end"][1] for row in rows if row.get("is_cash"))
     next_step = "You now hold" if document.get("is_partial") else f"You start {int(document['year']) + 1} with"
     narrative = f"{next_step} {held} holding{'s' if held != 1 else ''} and {cash:.0f}% in cash."
-    if held > TOP_HOLDINGS:
-        narrative += f" Here are the {TOP_HOLDINGS} biggest."
+    narrative += f" The table shows holdings over 10% at the start or at least 5% on {end_label}; smaller closing positions are grouped in the bars."
     label = '<div style="font-size:12px;color:#94a3b8;margin-bottom:6px;">{}</div>'
     bars = label.format("Start of the year") + _stack([(row["start"][1], row["color"]) for row in rows]) if has_start else ""
     bars += label.format(end_label) + _stack([(row["end"][1], row["color"]) for row in rows])
@@ -475,21 +482,19 @@ def _allocation_chapter(document: dict, hide_cash: bool) -> tuple[str, str]:
     table = ["<tr>" + _cell("Holding", first=True, align="left", color="#64748b")
              + (_cell("Start", first=True, color="#64748b") if has_start else "") + _cell(end_label, first=True, color="#64748b") + "</tr>"]
     lines = [narrative]
-    for row in rows:
+    for row in shown + [row for row in rows if row.get("is_cash")]:
+        end_value = f"Sold on {_day(row['sold_date'])}" if row.get("sold_date") and not row["end"][1] else side(row, "end")
+        if row["end"][1] and row["end"][1] < 5:
+            end_value = "&ndash;"
         table.append("<tr>" + _cell(_dot(row["color"]) + html.escape(row["name"]), align="left", color="#f1f5f9", bold=True)
-                     + (_cell(side(row, "start")) if has_start else "") + _cell(side(row, "end"), bold=True) + "</tr>")
+                     + (_cell(side(row, "start")) if has_start else "") + _cell(end_value, bold=True) + "</tr>")
         before = f"{row['start'][1]:.1f}% -> " if has_start else ""
-        lines.append(f"  - {row['name']}: {before}{row['end'][1]:.1f}%")
-    farewell = ""
-    if dropped:
-        gone = [f"{row['name']} ({row['start'][1]:.1f}%, {'now ' + format(row['end'][1], '.1f') + '%' if row['end'][1] else 'sold'})" for row in dropped]
-        lines.append(f"Big at the start, not in the list above: {', '.join(gone)}")
-        farewell = (
-            f'<div style="font-size:10px;font-weight:800;letter-spacing:1px;color:#64748b;margin:22px 0 8px;">BIG AT THE START, NOT IN THE LIST ABOVE</div>'
-            f'<div style="font-size:14px;line-height:1.7;color:#cbd5e1;">{html.escape(", ".join(gone))}</div>'
-        )
+        end_text = f"Sold on {_day(row['sold_date'])}" if row.get("sold_date") and not row["end"][1] else f"{row['end'][1]:.1f}%"
+        if row["end"][1] and row["end"][1] < 5:
+            end_text = "below 5%, omitted"
+        lines.append(f"  - {row['name']}: {before}{end_text}")
     header = _chapter_header("THEN AND NOW", "How you started, how you stand." if has_start else "Where your money sits.", narrative)
-    return _chapter(header + bars + _card(table) + farewell), "\n".join(lines)
+    return _chapter(header + bars + _card(table)), "\n".join(lines)
 
 
 def _hero(document: dict, name: str, hide_cash: bool) -> tuple[str, str]:

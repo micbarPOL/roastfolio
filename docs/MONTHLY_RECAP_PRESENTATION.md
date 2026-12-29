@@ -32,7 +32,7 @@ The keyboard-operable scrubber reads actual stored dates and values, including
 daily or with `refresh=1`. A year with insufficient dated observations returns
 404. The selected year comes from the active monthly period when switching views.
 
-The annual schema version 3 contract contains `overall_twr_pct`, nominal-change and external-flow
+The annual schema version 4 contract contains `overall_twr_pct`, nominal-change and external-flow
 amounts, `as_of_date` and `is_partial`; `monthly_returns` has one row per calendar
 month through that date, with null performance preserved; and `quarterly_returns`
 uses the same dated unit-price method. Monthly and quarterly percentages compound
@@ -55,6 +55,10 @@ contributions appear first, with remaining holdings in a scrollable disclosure; 
 residual is displayed separately. This is not a percentage-return ranking.
 `trading_activity` reports BUY + SELL volume separately from investment return;
 its `monthly` array contains period, transaction count and turnover through the cutoff.
+The yearly email's then-and-now table lists holdings above 10% at the opening boundary
+or at least 5% at the closing boundary. Smaller closing positions are omitted from the
+table and grouped in the allocation bar. Opening holdings fully sold during the year
+carry their latest in-year SELL date into the closing column.
 `journey` and `market_context` retain native benchmark currencies and actual quote
 dates; `story.benchmark_spread_pp` is the selected comparison in percentage points.
 `comparison_years` uses the same month/day cutoff for YTD comparisons and labels
