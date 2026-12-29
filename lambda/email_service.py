@@ -174,6 +174,8 @@ _CORPORATE_SUFFIXES_RE = re.compile(
     r"[\s.]*$",
     re.IGNORECASE,
 )
+# Imported broker labels such as "CDPROJEKT (CDR)" lose the brand spelling, so it is set here.
+_BRAND_NAMES = {"CDR.WA": "CD Projekt RED", "CDPROJEKT": "CD Projekt RED"}
 
 
 def _clean_ticker(ticker: str | None) -> str:
@@ -184,6 +186,9 @@ def _clean_ticker(ticker: str | None) -> str:
 
 
 def _resolve_holding_display_name(name: str | None, ticker: str | None = None, max_length: int = 15) -> str:
+    brand = _BRAND_NAMES.get(str(ticker or "").strip().upper())
+    if brand:
+        return brand
     c_ticker = _clean_ticker(ticker or "")
     raw = (name or "").strip()
     if not raw:
@@ -200,6 +205,9 @@ def _resolve_holding_display_name(name: str | None, ticker: str | None = None, m
     s = re.sub(r"[,.\s\-]+$", "", s).strip()
     s = re.sub(r"\s+", " ", s).strip()
 
+    brand = _BRAND_NAMES.get(s.replace(" ", "").upper())
+    if brand:
+        return brand
     if not s or _clean_ticker(s) == c_ticker:
         return c_ticker or s
 
