@@ -85,7 +85,7 @@ def test_yearly_wrap_api_generates_and_returns_authenticated_year():
 
 
 def test_yearly_wrap_api_returns_cached_historical_report():
-    cached = {"PK": "USER#user-1", "SK": "WRAP#YEAR#2024", "report_type": "YEARLY_AUDIT", "schema_version": 3, "year": 2024}
+    cached = {"PK": "USER#user-1", "SK": "WRAP#YEAR#2024", "report_type": "YEARLY_AUDIT", "schema_version": 4, "year": 2024}
     table = _WrapTable(cached)
     event = {
         "httpMethod": "GET",
@@ -124,7 +124,7 @@ def test_yearly_wrap_api_refreshes_cached_current_year_when_requested():
 
 def test_yearly_wrap_api_regenerates_legacy_cache():
     cached = {"PK": "USER#user-1", "SK": "WRAP#YEAR#2024", "schema_version": 2, "year": 2024}
-    updated = {**cached, "schema_version": 3}
+    updated = {**cached, "schema_version": 4}
     table = _WrapTable(cached)
     event = {"httpMethod": "GET", "path": "/monthly-wraps",
              "requestContext": {"authorizer": {"claims": {"sub": "user-1"}}},
@@ -132,7 +132,7 @@ def test_yearly_wrap_api_regenerates_legacy_cache():
     with patch.object(handler.boto3, "resource", return_value=_DynamoResource(table)), \
          patch("wrap_generator.generate_yearly_wrap", return_value=updated) as generate:
         response = handler.monthly_wraps_handler(event)
-    assert json.loads(response["body"])["item"]["schema_version"] == 3
+    assert json.loads(response["body"])["item"]["schema_version"] == 4
     generate.assert_called_once_with("user-1", 2024)
 
 

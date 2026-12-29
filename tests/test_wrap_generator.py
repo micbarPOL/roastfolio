@@ -433,10 +433,12 @@ def test_generate_yearly_wrap_compounds_returns_and_builds_story_inputs(monkeypa
         summary.append(_snapshot(next_month.isoformat(), unit_price * 10, unit_price))
 
     transactions = [
+        {"type": "BUY", "value": 100, "quantity": 10, "ticker": "PKO", "holdingId": "pko", "name": "PKO BP", "transactionDate": "2024-12-01"},
         {"type": "DEPOSIT", "value": 50, "transactionDate": "2025-04-10"},
         {"type": "WITHDRAWAL", "value": 10, "transactionDate": "2025-08-10"},
         {"type": "BUY", "value": 1200, "ticker": "XTB", "name": "XTB", "transactionDate": "2025-02-10"},
         {"type": "SELL", "value": 400, "ticker": "CDP", "name": "CD Projekt", "transactionDate": "2025-09-10"},
+        {"type": "SELL", "value": 120, "quantity": 10, "ticker": "PKO", "holdingId": "pko", "name": "PKO BP", "transactionDate": "2025-09-20"},
         {"type": "DIVIDEND", "value": 30, "ticker": "XTB", "transactionDate": "2025-06-10"},
     ]
     monkeypatch.setattr(wrap_generator.portfolios, "list_portfolios", lambda _user: [{"portfolioId": "wallet-1", "name": "Main"}])
@@ -464,20 +466,22 @@ def test_generate_yearly_wrap_compounds_returns_and_builds_story_inputs(monkeypa
     assert result["overall_twr_pct"] == Decimal("9.0000")
     assert result["overall_nominal_change_pln"] == Decimal("50.00")
     assert result["cash_flow_pln"] == Decimal("40.00")
-    assert result["trading_activity"]["transaction_count"] == 2
+    assert result["trading_activity"]["transaction_count"] == 3
     assert result["trading_activity"]["buy_count"] == 1
-    assert result["trading_activity"]["sell_count"] == 1
-    assert result["trading_activity"]["turnover_pln"] == Decimal("1600.00")
-    assert result["schema_version"] == 3
-    assert result["trading_activity"]["asset_count"] == 2
+    assert result["trading_activity"]["sell_count"] == 2
+    assert result["trading_activity"]["turnover_pln"] == Decimal("1720.00")
+    assert result["schema_version"] == 4
+    assert result["trading_activity"]["asset_count"] == 3
     assert result["monthly_returns"][3]["net_cash_flow_pln"] == Decimal("50.00")
     assert result["wallet_performance"][0]["twr_pct"] == Decimal("9.0000")
     assert result["biggest_position"] is None
+    pko = next(row for row in result["start_allocation"] if row["ticker"] == "PKO")
+    assert pko["sold_date"] == "2025-09-20"
     assert len(result["trading_activity"]["monthly"]) == 12
     assert result["trading_activity"]["monthly"][1] == {
         "period": "2025-02", "transaction_count": 1, "turnover_pln": Decimal("1200.00")
     }
-    assert result["trading_activity"]["monthly"][8]["turnover_pln"] == Decimal("400.00")
+    assert result["trading_activity"]["monthly"][8]["turnover_pln"] == Decimal("520.00")
     assert result["trading_activity"]["monthly"][5]["transaction_count"] == 0
     assert result["drawdown_series"][7]["peak_date"] == "2025-05-31"
     assert len(result["monthly_returns"]) == 12

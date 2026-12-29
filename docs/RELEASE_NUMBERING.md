@@ -1,8 +1,8 @@
 # Roastfolio Release Numbering & Versioning Policy
 
 **Owner:** TOMINEX  
-**Current Release:** `16.4.0`
-*Target Release Numbering Standard — v16.4.0*
+**Current Release:** `16.5.0`
+*Target Release Numbering Standard — v16.5.0*
 
 ---
 
@@ -52,7 +52,9 @@ A Service release increment indicates **defect corrections, stability fixes, or 
 
 ## 3. Active Release State
 
-* **Current Active Release:** `16.4.0`
+* **Current Active Release:** `16.5.0`
+  * **Minor 5:** Removed the nominal BUY/SELL split from total annual turnover. The Then and Now table shows holdings above 10% at the start or at least 5% at year end; fully sold opening positions show their sale date. Yearly wrap schema version 4 stores those dates.
+* **Previous Active Release:** `16.4.0`
   * **Minor 4:** Added a monthly trading calendar to the yearly letter, a date and a number for both the highest value and the deepest drop, and a unique message reference intended to stop Gmail from grouping letters and collapsing repeated sections.
 * **Previous Active Release:** `16.3.1`
   * **Service 1:** The yearly letter chart marks every new all-time high instead of one per run of consecutive days. Merged the money and journey sections and removed the column chart.
