@@ -622,7 +622,30 @@ def test_yearly_audit_render_interaction_privacy_and_responsive(page, width, the
     assert pixels[:3] != [0, 0, 0]
     assert "ABC" not in dialog.inner_text() and "1,200 PLN" not in dialog.inner_text()
     assert dialog.locator('[data-private]').is_checked()
-    assert dialog.get_by_role("button", name="Email recap").is_disabled()
+    assert dialog.get_by_role("button", name="Email recap").is_enabled()
+
+
+@pytest.mark.parametrize("extra,choice,scope", [([], None, "me"), (["friend@example.com"], None, "me"), (["friend@example.com"], "all", "all")])
+def test_yearly_email_asks_who_receives_it(page, extra, choice, scope):
+    page.evaluate("""extra => {
+        window.UserProfile = {get: async () => ({email:'me@example.com', settings:{notificationEmails:extra}})};
+        window.sentLetters = [];
+        window.sendMonthlyRecapEmail = async (period, options) => { sentLetters.push([period, options]); return {message:'Sent'}; };
+        const root = document.querySelector('#monthly-audit-root');
+        root.innerHTML = YearlyAudit.render(yearlyFixture);
+        YearlyAudit.bind(root, yearlyFixture);
+    }""", extra)
+    page.locator('[data-action="poster"]').first.click()
+    dialog = page.locator(".monthly-share-dialog")
+    dialog.locator("[data-email]").click()
+    if extra:
+        assert dialog.locator('input[value="me"]').is_checked()
+        assert page.evaluate("sentLetters") == []
+        if choice:
+            dialog.locator(f'input[value="{choice}"]').check()
+        dialog.locator("[data-send-choice]").click()
+    page.wait_for_function("sentLetters.length === 1")
+    assert page.evaluate("sentLetters") == [["2025", {"hideCash": True, "recipientScope": scope}]]
 
 
 def test_yearly_daily_charts_lakes_activity_and_market_interactions(page):
@@ -699,6 +722,87 @@ def test_yearly_holdings_rank_absolute_changes_and_keep_remaining_accessible(pag
     assert details.locator('.ya-contribution-scroll').evaluate('element => element.scrollHeight > element.clientHeight')
     assert 'Unavailable' in details.inner_text()
     assert 'Cash and other' in section.locator('.ya-residual').inner_text()
+
+
+def test_yearly_journey_dense_series_stays_crisp_and_keeps_daily_inspection(page):
+    result = page.evaluate("""() => {
+        const points = Array.from({length: 365}, (_, index) => {
+            const date = new Date(Date.UTC(2025, 0, 1 + index)).toISOString().slice(0, 10);
+            return {date, portfolio_pct: Math.sin(index / 18) * 4, benchmark_pct: Math.cos(index / 20) * 3};
+        });
+        points[100].portfolio_pct = null;
+        points[102].portfolio_pct = null;
+        const highs = [...points.slice(0, 10).map(point => point.date), points[101].date, points[364].date];
+        const item = {...yearlyFixture, journey: {...yearlyFixture.journey, points}, story: {...yearlyFixture.story, ath_dates: highs}};
+        const root = document.querySelector('#monthly-audit-root');
+        root.innerHTML = YearlyAudit.render(item);
+        YearlyAudit.bind(root, item);
+        return {
+            portfolioDots: root.querySelectorAll('.ya-series-portfolio circle').length,
+            benchmarkDots: root.querySelectorAll('.ya-series-benchmark circle').length,
+            portfolioSegments: root.querySelectorAll('.ya-series-portfolio').length,
+            ariaMax: root.querySelector('[data-field="yearly-journey"]').getAttribute('aria-valuemax'),
+            pathPoints: root.querySelector('.ya-series-benchmark path').getAttribute('d').split('L').length,
+            highMarkers: root.querySelectorAll('.ya-ath-star').length,
+            firstHigh: root.querySelector('.ya-ath-star title').textContent,
+        };
+    }""")
+    assert result == {"portfolioDots": 1, "benchmarkDots": 0, "portfolioSegments": 3,
+                      "ariaMax": "364", "pathPoints": 365, "highMarkers": 3,
+                      "firstHigh": "10 consecutive performance highs: 1 Jan 2025 to 10 Jan 2025"}
+    chart = page.locator('[data-field="yearly-journey"]')
+    chart.focus()
+    page.keyboard.press('End')
+    assert chart.get_attribute('aria-valuenow') == '364'
+    assert '31 Dec 2025' in page.locator('[data-field="yearly-journey-tooltip"]').inner_text()
+    assert 'New performance high' in page.locator('[data-field="yearly-journey-tooltip"]').inner_text()
+    page.keyboard.press('Home')
+    page.keyboard.press('ArrowRight')
+    assert '2 Jan 2025' in page.locator('[data-field="yearly-journey-tooltip"]').inner_text()
+    assert 'New performance high' in page.locator('[data-field="yearly-journey-tooltip"]').inner_text()
+
+
+def test_yearly_journey_axis_labels_do_not_overlap_near_zero(page):
+    labels = page.evaluate("""() => {
+        const root = document.createElement('div');
+        root.innerHTML = YearlyAuditCharts.journey({journey:{points:[
+            {date:'2025-01-01',portfolio_pct:-0.18,benchmark_pct:0},
+            {date:'2025-01-02',portfolio_pct:11.49,benchmark_pct:3}
+        ]}});
+        return [...root.querySelectorAll('.ya-journey-chart > text')].map(element => ({text: element.textContent, y:Number(element.getAttribute('y'))}));
+    }""")
+    axis = [label for label in labels if label['text'].endswith('%')]
+    assert any(label['text'] == '0.00%' for label in axis)
+    assert all(abs(first['y'] - second['y']) >= 24 for index, first in enumerate(axis) for second in axis[index + 1:])
+
+
+@pytest.mark.parametrize("width", [320, 390])
+def test_yearly_journey_mobile_axis_labels_fit_inside_chart(page, width):
+    page.set_viewport_size({"width": width, "height": 900})
+    page.evaluate("""() => {
+        const points = [
+            {date:'2025-01-01',portfolio_pct:-100,benchmark_pct:0},
+            {date:'2025-01-02',portfolio_pct:123456,benchmark_pct:3}
+        ];
+        const item = {...yearlyFixture, journey:{...yearlyFixture.journey, points}};
+        const root = document.querySelector('#monthly-audit-root');
+        root.innerHTML = YearlyAudit.render(item);
+        YearlyAudit.bind(root, item);
+    }""")
+    chart = page.locator('[data-field="yearly-journey"]')
+    boxes = chart.evaluate("""element => {
+        const chartBounds = element.getBoundingClientRect();
+        return [...element.querySelectorAll(':scope > text')].map(text => {
+            const bounds = text.getBoundingClientRect();
+            return {left: bounds.left - chartBounds.left, right: bounds.right - chartBounds.left,
+                    top: bounds.top, bottom: bounds.bottom, width: chartBounds.width, label: text.textContent};
+        });
+    }""")
+    assert all(box['left'] >= -1 and box['right'] <= box['width'] + 1 for box in boxes)
+    axes = [box for box in boxes if box['label'].endswith('%')]
+    assert all(first['bottom'] <= second['top'] or second['bottom'] <= first['top']
+               for index, first in enumerate(axes) for second in axes[index + 1:])
+    assert not page.evaluate('document.documentElement.scrollWidth > innerWidth')
 
 
 def test_yearly_benchmark_line_joins_weekend_quotes_without_filling_gaps(page):

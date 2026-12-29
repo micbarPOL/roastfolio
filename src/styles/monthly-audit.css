@@ -1175,7 +1175,7 @@
 #monthly-audit-root .ya-contribution i.ya-contribution-unavailable { background: transparent; }
 #monthly-audit-root .ya-journey-chart text, #monthly-audit-root .ya-drawdown-svg text { fill: var(--ma-muted); font-size: 11px; }
 #monthly-audit-root .ya-journey-chart .ya-ath-star { fill: var(--ma-positive); font-size: 15px; }
-#monthly-audit-root .ya-series path { fill: none; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+#monthly-audit-root .ya-series path { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 #monthly-audit-root .ya-series-portfolio path { stroke: var(--ma-chart); }
 #monthly-audit-root .ya-series-portfolio circle { fill: var(--ma-chart); }
 #monthly-audit-root .ya-series-benchmark path { stroke: var(--ma-accent); stroke-dasharray: 6 5; }
@@ -1231,6 +1231,7 @@
     #monthly-audit-root .ya-cover-metrics div:first-child strong { font-size: 48px; }
     #monthly-audit-root .ya-cover-metrics div:not(:first-child) strong { font-size: 23px; }
     #monthly-audit-root .ya-journey-chart { height: 190px; }
+    #monthly-audit-root .ya-journey-chart text:not(.ya-ath-star) { font-size: 21px; }
     #monthly-audit-root .ya-market-row { grid-template-columns: 82px minmax(55px, 1fr) 75px; gap: 7px; }
     #monthly-audit-root .ya-history-head, #monthly-audit-root .ya-history-row { grid-template-columns: 66px minmax(45px, 1fr) 62px 70px; gap: 6px; font-size: 11px; }
     #monthly-audit-root .ya-share-end { align-items: start; flex-direction: column; }
