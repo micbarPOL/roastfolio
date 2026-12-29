@@ -1,8 +1,8 @@
 # Roastfolio Release Numbering & Versioning Policy
 
 **Owner:** TOMINEX  
-**Current Release:** `16.6.0`
-*Target Release Numbering Standard — v16.6.0*
+**Current Release:** `16.7.0`
+*Target Release Numbering Standard — v16.7.0*
 
 ---
 
@@ -52,7 +52,9 @@ A Service release increment indicates **defect corrections, stability fixes, or 
 
 ## 3. Active Release State
 
-* **Current Active Release:** `16.6.0`
+* **Current Active Release:** `16.7.0`
+  * **Minor 7:** The yearly journey chart uses a dynamic, rounded Y-axis. Yearly reports prefer saved holding names over transaction aliases so holdings such as CD Projekt Red keep their display name.
+* **Previous Active Release:** `16.6.0`
   * **Minor 6:** The yearly letter opens with big numbers and a headline based on the result and the benchmark. Markets are labelled by region and listed from Poland to the world. Large opening positions that became small show "Under 5%", and cash always shows its share.
 * **Previous Active Release:** `16.5.0`
   * **Minor 5:** Removed the nominal BUY/SELL split from total annual turnover. The Then and Now table shows holdings above 10% at the start or at least 5% at year end; fully sold opening positions show their sale date. Yearly wrap schema version 4 stores those dates.

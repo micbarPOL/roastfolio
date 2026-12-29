@@ -132,14 +132,31 @@ def _segments(series: list[tuple[date, float]], max_gap_days: int) -> list[list[
     return result
 
 
+def _nice_y_ticks(values: list[float], intervals: int = 4) -> list[float]:
+    low, high = min([0.0, *values]), max([0.0, *values])
+    span = high - low
+    if span == 0:
+        return [-1.0, 0.0, 1.0]
+    raw_step = span / intervals
+    magnitude = 10 ** math.floor(math.log10(raw_step))
+    fraction = raw_step / magnitude
+    step = next(value for value in (1, 2, 2.5, 5, 10) if value >= fraction) * magnitude
+    axis_low = math.floor(low / step) * step
+    axis_high = math.ceil(high / step) * step
+    precision = max(0, -math.floor(math.log10(step)) + 1)
+    count = round((axis_high - axis_low) / step)
+    return [round(axis_low + step * index, precision) for index in range(count + 1)]
+
+
 def draw_journey(year: int, portfolio: list[tuple[date, float]], benchmark: list[tuple[date, float]],
                  highs: list[date], best: tuple[date, float], monthly: list[float | None]) -> bytes:
     canvas = _Canvas()
     months = len(monthly)
     slot = (RIGHT - LEFT) / months
     values = [value for _, value in portfolio + benchmark] + [0.0]
-    low, high = min(values), max(values)
-    span = (high - low) or 1.0
+    ticks = _nice_y_ticks(values)
+    low, high = ticks[0], ticks[-1]
+    span = high - low
 
     def x(day: date) -> float:
         if day.year < year:
@@ -158,12 +175,13 @@ def draw_journey(year: int, portfolio: list[tuple[date, float]], benchmark: list
         canvas.text(label, middle, 8, TEXT if not value else GREEN if value > 0 else RED)
         canvas.text(calendar.month_abbr[index + 1], middle, BOTTOM + 22, TEXT)
 
-    canvas.line([(LEFT, y(0)), (RIGHT, y(0))], ZERO_LINE, 2)
-    labelled: list[float] = []
-    for value in (0.0, high, low):
-        if all(abs(y(value) - y(other)) > 34 for other in labelled):
-            canvas.text(f"{value:+.0f}%" if value else "0%", LEFT - 10, y(value) - 17, TEXT, "right")
-            labelled.append(value)
+    for value in ticks:
+        position = y(value)
+        if value:
+            canvas.dashed([(LEFT, position), (RIGHT, position)], GRID, 2, 7, 8)
+        else:
+            canvas.line([(LEFT, position), (RIGHT, position)], ZERO_LINE, 2)
+        canvas.text(f"{value:g}%", LEFT - 10, position - 17, TEXT, "right")
 
     color = GREEN if portfolio[-1][1] >= 0 else RED
     for segment in _segments(benchmark, 4):
