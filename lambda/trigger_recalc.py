@@ -297,6 +297,52 @@ def sweep_user(user_id: str) -> dict:
     }
 
 
+def _all_user_ids() -> list[str]:
+    table = instrument_table(boto3.resource("dynamodb").Table(os.environ["USERS_TABLE"]))
+    response = table.scan(ProjectionExpression="userId")
+    users = response.get("Items", [])
+    while response.get("LastEvaluatedKey"):
+        response = table.scan(
+            ProjectionExpression="userId",
+            ExclusiveStartKey=response["LastEvaluatedKey"],
+        )
+        users.extend(response.get("Items", []))
+    return [str(item["userId"]) for item in users if item.get("userId")]
+
+
+def generate_previous_year_wraps(
+    now: datetime | None = None,
+    user_ids: list[str] | None = None,
+    force: bool = False,
+    send_email: bool = True,
+) -> list[dict]:
+    """Compile the completed year for every user on 1 January and send the yearly letter."""
+    run_at = now or datetime.now(timezone.utc)
+    if run_at.month != 1 or (run_at.day != 1 and not force):
+        return []
+
+    year = run_at.year - 1
+    results = []
+    for user_id in _all_user_ids() if user_ids is None else user_ids:
+        try:
+            document = wrap_generator.generate_yearly_wrap(user_id, year)
+        except Exception as exc:
+            skipped = isinstance(exc, ValueError) and "not enough" in str(exc)
+            print(f"Yearly wrap {'skipped' if skipped else 'failed'}: {type(exc).__name__}")
+            results.append({"userId": user_id, "period": str(year), "status": "skipped" if skipped else "error", "error": str(exc)})
+            continue
+        if send_email:
+            try:
+                import yearly_email
+                user_profile = db.get_user(user_id)
+                if user_profile:
+                    yearly_email.send_yearly_letter_if_enabled(user_profile, document)
+            except Exception as mail_exc:
+                print(f"Yearly letter failed: {type(mail_exc).__name__}")
+        results.append({"userId": user_id, "period": document["period"], "status": "ok"})
+    return results
+
+
 def generate_previous_month_wraps(
     now: datetime | None = None,
     user_ids: list[str] | None = None,
@@ -310,16 +356,7 @@ def generate_previous_month_wraps(
 
     previous_month_last_day = run_at.date().replace(day=1) - timedelta(days=1)
     if user_ids is None:
-        table = instrument_table(boto3.resource("dynamodb").Table(os.environ["USERS_TABLE"]))
-        response = table.scan(ProjectionExpression="userId")
-        users = response.get("Items", [])
-        while response.get("LastEvaluatedKey"):
-            response = table.scan(
-                ProjectionExpression="userId",
-                ExclusiveStartKey=response["LastEvaluatedKey"],
-            )
-            users.extend(response.get("Items", []))
-        user_ids = [str(item["userId"]) for item in users if item.get("userId")]
+        user_ids = _all_user_ids()
 
     results = []
     for user_id in user_ids:
@@ -395,6 +432,7 @@ def monthly_wrap_handler(event, _context):
     if bool(event.get("skip_email", False)):
         send_email = False
     results = generate_previous_month_wraps(run_at, force=force, send_email=send_email)
+    results = results + generate_previous_year_wraps(run_at, force=force, send_email=send_email)
     return {
         "statusCode": 200,
         "generated": sum(result["status"] == "ok" for result in results),

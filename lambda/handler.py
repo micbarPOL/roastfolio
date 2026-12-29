@@ -2802,6 +2802,28 @@ def monthly_wrap_recalculate_handler(event: dict) -> dict:
         return _resp(503, {"error": "Monthly wrap recalculation unavailable"})
 
 
+def _load_yearly_wrap(table, user_id: str, year: int, refresh: bool = False):
+    """Return (item, error response), regenerating stale or outdated reports."""
+    import wrap_generator
+    now = datetime.now(timezone.utc)
+    if year < 2000 or year > now.year:
+        return None, _resp(400, {"error": "year is outside the supported range"})
+    item = table.get_item(Key={"PK": f"USER#{user_id}", "SK": f"WRAP#YEAR#{year:04d}"}).get("Item")
+    generated_today = bool(item and str(item.get("generated_at") or "").startswith(now.date().isoformat()))
+    current_schema = bool(item and item.get("schema_version") == wrap_generator.YEARLY_SCHEMA_VERSION)
+    if current_schema and not refresh and (year < now.year or generated_today):
+        return item, None
+    try:
+        return wrap_generator.generate_yearly_wrap(user_id, year), None
+    except ValueError as exc:
+        if "not enough" in str(exc).lower():
+            return None, _resp(404, {"error": "Yearly audit not found", "year": year})
+        return None, _resp(400, {"error": str(exc)})
+    except Exception as exc:
+        print(f"Yearly wrap generation failed: {type(exc).__name__}")
+        return None, _resp(503, {"error": "Yearly wrap generation unavailable"})
+
+
 def monthly_wraps_handler(event: dict) -> dict:
     """GET /monthly-wraps — return one or all pre-compiled monthly audits."""
     if event.get("httpMethod") == "OPTIONS":
@@ -2826,26 +2848,9 @@ def monthly_wraps_handler(event: dict) -> dict:
     partition_key = f"USER#{user_id}"
 
     if year_value:
-        year = int(year_value)
-        now = datetime.now(timezone.utc)
-        if year < 2000 or year > now.year:
-            return _resp(400, {"error": "year is outside the supported range"})
         refresh = str(_query_value(event, "refresh", "") or "").strip().lower() in ("1", "true", "yes")
-        item = table.get_item(Key={"PK": partition_key, "SK": f"WRAP#YEAR#{year:04d}"}).get("Item")
-        generated_today = bool(item and str(item.get("generated_at") or "").startswith(now.date().isoformat()))
-        if item and item.get("schema_version") == 2 and not refresh and (year < now.year or generated_today):
-            return _resp(200, {"item": item})
-        try:
-            import wrap_generator
-            item = wrap_generator.generate_yearly_wrap(user_id, year)
-        except ValueError as exc:
-            if "not enough" in str(exc).lower():
-                return _resp(404, {"error": "Yearly audit not found", "year": year})
-            return _resp(400, {"error": str(exc)})
-        except Exception as exc:
-            print(f"Yearly wrap generation failed: {type(exc).__name__}")
-            return _resp(503, {"error": "Yearly wrap generation unavailable"})
-        return _resp(200, {"item": item})
+        item, error = _load_yearly_wrap(table, user_id, int(year_value), refresh)
+        return error or _resp(200, {"item": item})
 
     if period:
         item = None
@@ -2899,7 +2904,7 @@ def monthly_wraps_handler(event: dict) -> dict:
 
 
 def monthly_wrap_send_email_handler(event: dict) -> dict:
-    """POST /monthly-wraps/email — send monthly audit recap via email."""
+    """POST /monthly-wraps/email — send a monthly recap or the yearly letter via email."""
     if event.get("httpMethod") == "OPTIONS":
         return _resp(200, {})
     if event.get("httpMethod") != "POST":
@@ -2920,23 +2925,33 @@ def monthly_wrap_send_email_handler(event: dict) -> dict:
     except Exception:
         return _resp(400, {"error": "Invalid JSON body"})
 
-    period = str(payload.get("period") or "").strip()
-    if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", period):
+    is_yearly = "year" in payload
+    if is_yearly and "period" in payload:
+        return _resp(400, {"error": "specify either period or year"})
+    period = str(payload.get("year" if is_yearly else "period") or "").strip()
+    if is_yearly and not re.fullmatch(r"\d{4}", period):
+        return _resp(400, {"error": "year must use YYYY format"})
+    if not is_yearly and not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", period):
         return _resp(400, {"error": "period must use YYYY-MM format"})
 
     table_name = os.environ.get("WRAPS_TABLE", os.environ.get("DIARY_TABLE", "roastfolio-diary"))
     table = instrument_table(boto3.resource("dynamodb").Table(table_name))
-    partition_key = f"USER#{user_id}"
-    item = table.get_item(Key={"PK": partition_key, "SK": f"WRAP#MONTH#{period}"}).get("Item")
-    if not item:
-        return _resp(404, {"error": "Monthly audit not found", "period": period})
+    if is_yearly:
+        item, error = _load_yearly_wrap(table, user_id, int(period))
+        if error:
+            return error
+    else:
+        item = table.get_item(Key={"PK": f"USER#{user_id}", "SK": f"WRAP#MONTH#{period}"}).get("Item")
+        if not item:
+            return _resp(404, {"error": "Monthly audit not found", "period": period})
 
     user_profile = db.get_user(user_id)
     if not user_profile:
         return _resp(404, {"error": "User profile not found"})
 
     import email_service
-    recipient_scope = str(payload.get("recipientScope") or payload.get("shareWith") or "all").strip().lower()
+    default_scope = "me" if is_yearly else "all"
+    recipient_scope = str(payload.get("recipientScope") or payload.get("shareWith") or default_scope).strip().lower()
     if recipient_scope == "me":
         primary = email_service.normalize_email(user_profile.get("email"))
         if not email_service.is_valid_email(primary):
@@ -2949,18 +2964,23 @@ def monthly_wrap_send_email_handler(event: dict) -> dict:
         return _resp(400, {"error": "No recipient email configured for user"})
 
     hide_cash_override = payload.get("hideCash") if isinstance(payload.get("hideCash"), bool) else None
-    result = email_service.send_monthly_recap_email(
-        user_profile, item, recipients=recipients, hide_cash=hide_cash_override
-    )
+    if is_yearly:
+        import yearly_email
+        send = yearly_email.send_yearly_letter
+    else:
+        send = email_service.send_monthly_recap_email
+    result = send(user_profile, item, recipients=recipients, hide_cash=hide_cash_override)
     if not result.get("success"):
         status_code = 422 if result.get("unverified") else 500
         return _resp(status_code, {"error": result.get("error", "Failed to send recap email")})
 
-    target_label = "me" if recipient_scope == "me" else f"{len(recipients)} recipient(s)"
+    delivered = result.get("recipients") or recipients
+    failed = result.get("failed_recipients") or []
+    target_label = "me" if recipient_scope == "me" else f"{len(delivered)} recipient(s)"
     return _resp(200, {
         "status": "ok",
-        "message": f"Recap email sent to {target_label}",
-        "recipients": recipients,
+        "message": f"Recap email sent to {target_label}" + (f". Not delivered: {', '.join(failed)}" if failed else ""),
+        "recipients": delivered,
         "recipientScope": recipient_scope,
         "period": period,
     })

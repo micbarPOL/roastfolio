@@ -32,14 +32,17 @@ The keyboard-operable scrubber reads actual stored dates and values, including
 daily or with `refresh=1`. A year with insufficient dated observations returns
 404. The selected year comes from the active monthly period when switching views.
 
-The annual schema version 2 contract contains `overall_twr_pct`, nominal-change and external-flow
+The annual schema version 3 contract contains `overall_twr_pct`, nominal-change and external-flow
 amounts, `as_of_date` and `is_partial`; `monthly_returns` has one row per calendar
 month through that date, with null performance preserved; and `quarterly_returns`
 uses the same dated unit-price method. Monthly and quarterly percentages compound
 and are not summed. `drawdown_series` contains observed dates only. No synthetic
 observations or zero fill are added. Each drawdown observation has the date of its running
 unit-price peak, including peaks before the selected year. The journey marks unit-price
-performance highs, not balance records caused by deposits. Missing portfolio days break
+performance highs, not balance records caused by deposits. Consecutive daily highs are
+grouped into one marker, while the daily cursor still identifies every observed high.
+Dense series omit redundant dots but retain isolated observations and all cursor values.
+Missing portfolio days break
 chart segments and lake shapes. The benchmark line joins actual quotes at most four
 calendar days apart; longer gaps break the line, and tooltips show unavailable values
 for days without a quote. Lake duration is the elapsed calendar days from the observed
@@ -61,7 +64,13 @@ facts; no generative model or inferred market cause is used.
 The annual poster is drawn locally using the monthly poster renderer. It hides PLN
 amounts by default; the user may explicitly include nominal market gain. It never
 includes identity, holdings, portfolio value, cash flows or contribution amounts.
-Annual email remains disabled and no email is sent when viewing or sharing.
+The yearly letter (`lambda/yearly_email.py`) reuses the monthly email shell, notification
+switch, recipients and `hideCashInNotifications`. It is sent automatically on 1 January by the
+monthly schedule, never after a recalculation. Manual sending asks for "Just me" or the whole
+list and defaults to the owner. Each recipient gets a separate message. The journey line chart is
+a PNG drawn with numpy (`lambda/yearly_chart.py`) and embedded in the message; other charts are
+HTML tables, so no portfolio data is sent to a chart service. Pillow is avoided because it would
+bring the Lambda package to the 250 MB limit.
 
 Benchmark returns are explicitly in their native currency, not converted to PLN.
 MSCI World is a proxy; the IWDA listing is quoted in EUR, not fund-base USD.

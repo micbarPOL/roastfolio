@@ -453,6 +453,7 @@ def test_generate_yearly_wrap_compounds_returns_and_builds_story_inputs(monkeypa
         ],
         "end_allocation": [],
     })
+    monkeypatch.setattr(wrap_generator.snapshots, "_fetch_price_history_range", lambda *_args: {})
     writes = []
     monkeypatch.setattr(wrap_generator, "_wrap_table", lambda: type("Table", (), {"put_item": lambda _self, **kwargs: writes.append(kwargs["Item"])})())
 
@@ -467,7 +468,11 @@ def test_generate_yearly_wrap_compounds_returns_and_builds_story_inputs(monkeypa
     assert result["trading_activity"]["buy_count"] == 1
     assert result["trading_activity"]["sell_count"] == 1
     assert result["trading_activity"]["turnover_pln"] == Decimal("1600.00")
-    assert result["schema_version"] == 2
+    assert result["schema_version"] == 3
+    assert result["trading_activity"]["asset_count"] == 2
+    assert result["monthly_returns"][3]["net_cash_flow_pln"] == Decimal("50.00")
+    assert result["wallet_performance"][0]["twr_pct"] == Decimal("9.0000")
+    assert result["biggest_position"] is None
     assert len(result["trading_activity"]["monthly"]) == 12
     assert result["trading_activity"]["monthly"][1] == {
         "period": "2025-02", "transaction_count": 1, "turnover_pln": Decimal("1200.00")

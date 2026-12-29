@@ -104,7 +104,7 @@
     }
 
     async function sendRecapEmail(period, options = {}) {
-        const payload = { period };
+        const payload = /^\d{4}$/.test(String(period)) ? { year: String(period) } : { period };
         if (options && typeof options.hideCash === 'boolean') {
             payload.hideCash = options.hideCash;
         }

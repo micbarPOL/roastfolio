@@ -26,6 +26,7 @@ ZERO = Decimal("0")
 MONEY = Decimal("0.01")
 PCT = Decimal("0.0001")
 MARKET_CONTEXT_IDS = ("WIG", "DAX", "FTSE100", "SP500", "NASDAQ", "MSCI_WORLD")
+YEARLY_SCHEMA_VERSION = 3
 
 
 def _decimal(value: Any) -> Decimal:
@@ -533,8 +534,22 @@ def _avco_gains(user_id: str, ledgers: dict[str, list[dict]], start: date, next_
     }
 
 
+def _holding_value(holding: dict, price_history: dict, day: str, currency: str) -> Decimal:
+    ticker = str(holding.get("ticker") or "").upper()
+    purchase_value = _decimal(holding.get("purchaseValue"))
+    if not ticker or ticker.startswith("TFI:"):
+        return purchase_value
+    market_currency = snapshots._market_currency_for_asset(ticker, str(holding.get("currency") or currency))
+    price = snapshots._price_at_or_before(price_history, str(holding.get("ticker")), day)
+    fx = snapshots._price_at_or_before(price_history, f"{market_currency}PLN=X", day) if market_currency != "PLN" else Decimal("1")
+    if price is None or fx is None:
+        return purchase_value
+    return _decimal(holding.get("units")) * price * fx
+
+
 def _asset_values_at_boundaries(
-    user_id: str, ledgers: dict[str, list[dict]], start_date: str, end_date: str
+    user_id: str, ledgers: dict[str, list[dict]], start_date: str, end_date: str,
+    shared_prices: dict | None = None,
 ) -> tuple[dict[str, Decimal], dict[str, Decimal], dict[str, str]]:
     start_values: dict[str, Decimal] = defaultdict(Decimal)
     end_values: dict[str, Decimal] = defaultdict(Decimal)
@@ -557,10 +572,12 @@ def _asset_values_at_boundaries(
             for holdings in boundary_holdings.values() for holding in holdings
             if str(holding.get("currency") or currency) != "PLN"
         }
-        try:
-            price_history = snapshots._fetch_price_history_range(tickers, currencies, start_date, end_date)
-        except Exception:
-            price_history = {}
+        price_history = shared_prices
+        if price_history is None:
+            try:
+                price_history = snapshots._fetch_price_history_range(tickers, currencies, start_date, end_date)
+            except Exception:
+                price_history = {}
 
         for boundary_date, target in ((start_date, start_values), (end_date, end_values)):
             for holding in boundary_holdings[boundary_date]:
@@ -575,17 +592,7 @@ def _asset_values_at_boundaries(
                     (str(tx.get("name")) for tx in reversed(transactions) if str(tx.get("ticker") or tx.get("holdingId") or "").upper() == ticker and tx.get("name")),
                     ticker,
                 )
-                units = _decimal(holding.get("units"))
-                purchase_value = _decimal(holding.get("purchaseValue"))
-                holding_currency = str(holding.get("currency") or currency)
-                if not holding.get("ticker") or ticker.startswith("TFI:"):
-                    value = purchase_value
-                else:
-                    market_currency = snapshots._market_currency_for_asset(ticker, holding_currency)
-                    price = snapshots._price_at_or_before(price_history, str(holding.get("ticker")), boundary_date)
-                    fx = snapshots._price_at_or_before(price_history, f"{market_currency}PLN=X", boundary_date) if market_currency != "PLN" else Decimal("1")
-                    value = units * price * fx if price is not None and fx is not None else purchase_value
-                target[ticker] += value
+                target[ticker] += _holding_value(holding, price_history, boundary_date, currency)
     return dict(start_values), dict(end_values), names
 
 
@@ -610,9 +617,11 @@ def _build_end_allocation(end_values: dict[str, Decimal], names: dict[str, str])
     return rows
 
 
-def _asset_contributions(user_id: str, ledgers: dict[str, list[dict]], start: date, next_month: date) -> dict:
+def _asset_contributions(user_id: str, ledgers: dict[str, list[dict]], start: date, next_month: date,
+                         shared_prices: dict | None = None) -> dict:
     start_values, end_values, names = _asset_values_at_boundaries(
-        user_id, ledgers, start.isoformat(), (next_month.fromordinal(next_month.toordinal() - 1)).isoformat()
+        user_id, ledgers, start.isoformat(), (next_month.fromordinal(next_month.toordinal() - 1)).isoformat(),
+        shared_prices,
     )
     end_allocation = _build_end_allocation(end_values, names)
     activity: dict[str, dict[str, Decimal]] = defaultdict(lambda: {"buys": ZERO, "sells": ZERO, "dividends": ZERO})
@@ -870,6 +879,11 @@ def generate_monthly_wrap(user_id: str, year: int, month: int, *, benchmark_id: 
     return document
 
 
+def _after_baseline(transactions: list[dict], baseline_date: str) -> list[dict]:
+    # The baseline value already contains flows dated on or before it.
+    return [tx for tx in transactions if str(tx.get("transactionDate") or "")[:10] > baseline_date]
+
+
 def _period_performance(items: list[dict], transactions: list[dict], start: date, end_exclusive: date) -> dict:
     start_snapshot, end_snapshot = _period_boundaries(items, start, end_exclusive)
     if not start_snapshot or not end_snapshot or _snapshot_date(start_snapshot) == _snapshot_date(end_snapshot):
@@ -883,7 +897,7 @@ def _period_performance(items: list[dict], transactions: list[dict], start: date
         return {"twr_pct": None, "nominal_change_pln": None, "start_value_pln": None,
                 "end_value_pln": None, "start_date": _snapshot_date(start_snapshot),
                 "end_date": _snapshot_date(end_snapshot)}
-    result = _monthly_performance(items, start, end_exclusive, _cash_flow(transactions))
+    result = _monthly_performance(items, start, end_exclusive, _cash_flow(_after_baseline(transactions, _snapshot_date(start_snapshot))))
     return {
         "twr_pct": result["twr_pct"],
         "nominal_change_pln": result["nominal_change_pln"],
@@ -955,6 +969,90 @@ def _yearly_performance_highs(items: list[dict], start: date, end_exclusive: dat
     return highs
 
 
+def _yearly_positions(portfolio_rows: list[dict], ledgers: dict[str, list[dict]], start: date, cutoff: date) -> dict:
+    """Value holdings from the eve of the year through the cutoff, using one price download."""
+    eve = (start - timedelta(days=1)).isoformat()
+    wallet_currency = {str(row["portfolioId"]): str(row.get("currency") or "PLN") for row in portfolio_rows}
+    timelines: dict[str, dict[str, list[dict]]] = {}
+    names = {"CASH": "Cash"}
+    symbols: set[str] = set()
+    currencies: set[str] = set()
+    for portfolio_id, transactions in ledgers.items():
+        currency = wallet_currency.get(portfolio_id, "PLN")
+        trade_days = {str(tx.get("transactionDate") or "")[:10] for tx in transactions}
+        days = sorted({eve} | {day for day in trade_days if start.isoformat() <= day <= cutoff.isoformat()})
+        timelines[portfolio_id] = {day: snapshots._holdings_at_date(transactions, day, currency) for day in days}
+        for transaction in transactions:
+            key = str(transaction.get("ticker") or transaction.get("holdingId") or "").upper()
+            if key and key != "CASH" and transaction.get("name"):
+                names[key] = str(transaction["name"])
+        for holding in (item for holdings in timelines[portfolio_id].values() for item in holdings):
+            symbol = str(holding.get("ticker") or "")
+            if not symbol or symbol.upper().startswith("TFI:"):
+                continue
+            symbols.add(symbol)
+            holding_currency = str(holding.get("currency") or currency)
+            currencies.update({holding_currency, snapshots._market_currency_for_asset(symbol, holding_currency)} - {"PLN"})
+
+    try:
+        prices = snapshots._fetch_price_history_range(symbols, currencies, eve, cutoff.isoformat())
+    except Exception:
+        prices = {}
+
+    def values_on(day: str) -> dict[str, Decimal]:
+        values: dict[str, Decimal] = defaultdict(Decimal)
+        for portfolio_id, timeline in timelines.items():
+            holdings = timeline[max(known for known in timeline if known <= day)]
+            for holding in holdings:
+                key = str(holding.get("ticker") or holding.get("holdingId") or "CASH").upper()
+                value = _holding_value(holding, prices, day, wallet_currency.get(portfolio_id, "PLN"))
+                if value > ZERO:
+                    values[key] += value
+        return values
+
+    biggest = None
+    if any(prices.values()):
+        for offset in range((cutoff - start).days + 1):
+            day = (start + timedelta(days=offset)).isoformat()
+            values = values_on(day)
+            total = sum(values.values(), ZERO)
+            for ticker, value in values.items():
+                if ticker != "CASH" and (biggest is None or value > biggest["value_pln"]):
+                    biggest = {"date": day, "ticker": ticker, "name": names.get(ticker, ticker),
+                               "value_pln": value, "weight_pct": value / total * 100}
+    if biggest:
+        biggest.update(value_pln=_money(biggest["value_pln"]), weight_pct=_pct(biggest["weight_pct"]))
+    return {
+        "prices": prices,
+        "start_allocation": _build_end_allocation(values_on(eve), names),
+        "biggest_position": biggest,
+    }
+
+
+def _yearly_high_and_drop(items: list[dict], transactions: list[dict], drawdown_series: list[dict],
+                          start: date, end_exclusive: date) -> dict:
+    ordered = _ordered_snapshots(items)
+    in_year = [row for row in ordered if start.isoformat() <= _snapshot_date(row) < end_exclusive.isoformat()]
+    highest = max(in_year, key=lambda row: _decimal(row.get("portfolioValue")), default=None)
+    result = {
+        "year_high": {"date": _snapshot_date(highest), "value_pln": _money(highest.get("portfolioValue"))} if highest else None,
+        "deepest_drop": None,
+    }
+    observed = [row for row in drawdown_series if row["drawdown_pct"] is not None]
+    lowest = min(observed, key=lambda row: row["drawdown_pct"], default=None)
+    if not lowest or lowest["drawdown_pct"] >= ZERO:
+        return result
+    values = {_snapshot_date(row): _decimal(row.get("portfolioValue")) for row in ordered}
+    peak_date, low_date = lowest["peak_date"], lowest["date"]
+    flows = _cash_flow([tx for tx in transactions if peak_date < str(tx.get("transactionDate") or "")[:10] <= low_date])
+    change = values[low_date] - values[peak_date] - flows
+    result["deepest_drop"] = {
+        "date": low_date, "peak_date": peak_date, "drawdown_pct": lowest["drawdown_pct"],
+        "change_pln": _money(change),
+    }
+    return result
+
+
 def generate_yearly_wrap(user_id: str, year: int, *, benchmark_id: str | None = None) -> dict:
     """Compile and persist one annual audit from dated snapshots and ledgers."""
     if not str(user_id or "").strip():
@@ -984,10 +1082,11 @@ def generate_yearly_wrap(user_id: str, year: int, *, benchmark_id: str | None = 
     cutoff = date.fromisoformat(_snapshot_date(year_snapshots[-1]))
     end_exclusive = min(next_year, cutoff + timedelta(days=1))
     year_transactions = _transactions_in_period(all_transactions, start, end_exclusive)
-    cash_flows = _cash_flow_breakdown(year_transactions)
     overall = _period_performance(summary_snapshots, year_transactions, start, end_exclusive)
     if overall["twr_pct"] is None:
         raise ValueError("not enough distinct snapshots for a yearly return")
+    flow_transactions = _after_baseline(year_transactions, overall["start_date"])
+    cash_flows = _cash_flow_breakdown(flow_transactions)
 
     monthly_returns = []
     for month in range(1, cutoff.month + 1):
@@ -995,7 +1094,21 @@ def generate_yearly_wrap(user_id: str, year: int, *, benchmark_id: str | None = 
         month_end_exclusive = min(next_month, end_exclusive)
         month_transactions = _transactions_in_period(all_transactions, month_start, month_end_exclusive)
         result = _period_performance(summary_snapshots, month_transactions, month_start, month_end_exclusive)
-        monthly_returns.append({"month": month, "period": f"{year:04d}-{month:02d}", **result})
+        month_flows = _cash_flow(_transactions_in_period(flow_transactions, month_start, month_end_exclusive))
+        monthly_returns.append({"month": month, "period": f"{year:04d}-{month:02d}",
+                                "net_cash_flow_pln": month_flows, **result})
+
+    wallet_performance = []
+    for row in portfolio_rows:
+        portfolio_id = str(row["portfolioId"])
+        performance = _period_performance(
+            snapshots.list_snapshots(user_id, portfolio_id, limit=5000),
+            _transactions_in_period(ledgers[portfolio_id], start, end_exclusive), start, end_exclusive,
+        )
+        wallet_performance.append({
+            "portfolio_id": portfolio_id, "name": row.get("name") or portfolio_id,
+            **{key: performance[key] for key in ("twr_pct", "end_value_pln", "start_date", "end_date")},
+        })
 
     quarterly_returns = []
     quarter_dates = []
@@ -1023,6 +1136,10 @@ def generate_yearly_wrap(user_id: str, year: int, *, benchmark_id: str | None = 
     trading = _trading_activity(year_transactions)
     trading["buy_count"] = sum(str(tx.get("type") or "").upper() == "BUY" for tx in year_transactions)
     trading["sell_count"] = sum(str(tx.get("type") or "").upper() == "SELL" for tx in year_transactions)
+    trading["asset_count"] = len({
+        str(tx.get("ticker") or tx.get("holdingId") or "").upper()
+        for tx in year_transactions if str(tx.get("type") or "").upper() in {"BUY", "SELL"}
+    } - {""})
     trading["monthly"] = []
     for month in range(1, cutoff.month + 1):
         period_start, period_end, _ = _month_bounds(year, month)
@@ -1032,7 +1149,8 @@ def generate_yearly_wrap(user_id: str, year: int, *, benchmark_id: str | None = 
                                    "transaction_count": activity["transaction_count"],
                                    "turnover_pln": activity["turnover_pln"]})
 
-    assets = _asset_contributions(user_id, ledgers, start, end_exclusive)
+    positions = _yearly_positions(portfolio_rows, ledgers, start, cutoff)
+    assets = _asset_contributions(user_id, ledgers, start, end_exclusive, positions["prices"])
     contributions = list(assets.get("contributions") or [])
     contribution_total = sum((_decimal(row.get("net_contribution_pln")) for row in contributions), ZERO)
     residual = _money(_decimal(overall["nominal_change_pln"]) - contribution_total)
@@ -1088,7 +1206,7 @@ def generate_yearly_wrap(user_id: str, year: int, *, benchmark_id: str | None = 
     })
     document = {
         "PK": f"USER#{user_id}", "SK": f"WRAP#YEAR#{period_key}",
-        "report_type": "YEARLY_AUDIT", "schema_version": 2, "period": period_key, "year": year,
+        "report_type": "YEARLY_AUDIT", "schema_version": YEARLY_SCHEMA_VERSION, "period": period_key, "year": year,
         "available_years": available_years,
         "is_partial": cutoff < date(year, 12, 31), "as_of_date": cutoff.isoformat(),
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -1101,6 +1219,9 @@ def generate_yearly_wrap(user_id: str, year: int, *, benchmark_id: str | None = 
         "monthly_returns": monthly_returns, "quarterly_returns": quarterly_returns,
         "drawdown_series": drawdown_series, "trading_activity": trading,
         "asset_contributions": contributions, "end_allocation": assets.get("end_allocation", []),
+        "start_allocation": positions["start_allocation"], "biggest_position": positions["biggest_position"],
+        "wallet_performance": wallet_performance,
+        **_yearly_high_and_drop(summary_snapshots, all_transactions, drawdown_series, start, end_exclusive),
         "comparison_years": comparison_years, "story": story,
     }
     document = _dynamodb_value(document)
