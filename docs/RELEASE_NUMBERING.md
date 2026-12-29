@@ -1,8 +1,8 @@
 # Roastfolio Release Numbering & Versioning Policy
 
 **Owner:** TOMINEX  
-**Current Release:** `16.7.0`
-*Target Release Numbering Standard — v16.7.0*
+**Current Release:** `16.7.1`
+*Target Release Numbering Standard — v16.7.1*
 
 ---
 
@@ -52,7 +52,9 @@ A Service release increment indicates **defect corrections, stability fixes, or 
 
 ## 3. Active Release State
 
-* **Current Active Release:** `16.7.0`
+* **Current Active Release:** `16.7.1`
+  * **Service 1:** Monthly and yearly emails show CD Projekt RED instead of "Cdprojekt", which came from the imported label "CDPROJEKT (CDR)".
+* **Previous Active Release:** `16.7.0`
   * **Minor 7:** The yearly journey chart uses a dynamic, rounded Y-axis. Yearly reports prefer saved holding names over transaction aliases so holdings such as CD Projekt Red keep their display name.
 * **Previous Active Release:** `16.6.0`
   * **Minor 6:** The yearly letter opens with big numbers and a headline based on the result and the benchmark. Markets are labelled by region and listed from Poland to the world. Large opening positions that became small show "Under 5%", and cash always shows its share.

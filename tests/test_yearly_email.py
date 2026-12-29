@@ -181,12 +181,14 @@ def test_small_cash_share_stays_visible():
     assert "Cash: 3.0%" in text
 
 
-def test_yearly_allocation_uses_saved_holding_name():
-    row = {"ticker": "CDR.WA", "name": "CD Projekt Red", "value_pln": 1000}
-    markup, _ = yearly_email._allocation_chapter(
-        letter_document(start_allocation=[row], end_allocation=[row]), hide_cash=False
+def test_yearly_letter_shows_brand_name_for_imported_label():
+    row = {"ticker": "CDR.WA", "name": "CDPROJEKT (CDR)", "value_pln": 1000}
+    biggest = {"date": "2026-04-04", "ticker": "CDR.WA", "name": "CDPROJEKT (CDR)", "value_pln": 1000, "weight_pct": 40}
+    _, text, markup = yearly_email.render_yearly_letter(
+        PROFILE, letter_document(start_allocation=[row], end_allocation=[row], biggest_position=biggest)
     )
-    assert "CD Projekt Red" in markup and "Cdprojekt" not in markup and "CDPROJEKT" not in markup
+    assert "Your biggest position was CD Projekt RED." in text and "CD Projekt RED: 100.0%" in text
+    assert "cdprojekt" not in (text + markup).lower()
 
 
 def test_yearly_wrap_marks_fully_sold_start_positions():
