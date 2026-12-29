@@ -132,11 +132,6 @@ def _segments(series: list[tuple[date, float]], max_gap_days: int) -> list[list[
     return result
 
 
-def group_highs(days: list[date]) -> list[date]:
-    """Keep the last day of each run of consecutive highs, as the in-app chart does."""
-    return [day for day, following in zip(days, days[1:] + [date.max]) if (following - day).days > 1]
-
-
 def draw_journey(year: int, portfolio: list[tuple[date, float]], benchmark: list[tuple[date, float]],
                  highs: list[date], best: tuple[date, float], monthly: list[float | None]) -> bytes:
     canvas = _Canvas()
@@ -179,9 +174,10 @@ def draw_journey(year: int, portfolio: list[tuple[date, float]], benchmark: list
         canvas.line(points, color, 5)
 
     by_day = dict(portfolio)
-    for day in group_highs([day for day in highs if day in by_day]):
-        if day != best[0]:
-            canvas.star(x(day), y(by_day[day]), 13, GOLD)
+    for day in highs:
+        if day in by_day and day != best[0]:
+            canvas.star(x(day), y(by_day[day]), 12, BACKGROUND)
+            canvas.star(x(day), y(by_day[day]), 9, GOLD)
     best_x, best_y = x(best[0]), y(best[1])
     canvas.star(best_x, best_y, 32, BACKGROUND)
     canvas.star(best_x, best_y, 26, GOLD)

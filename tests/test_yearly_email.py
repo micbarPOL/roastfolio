@@ -146,7 +146,25 @@ def test_journey_png_and_highs():
     text = yearly_email.render_yearly_letter(PROFILE, document)[1]
     assert f"new all-time high on {len(document['ath_dates'])} days" in text
     assert yearly_email._journey_data(document)["best"][0].isoformat() == document["ath_dates"][-1]
-    assert "No new all-time high this year." in yearly_email.render_yearly_letter(PROFILE, letter_document(ath_dates=[]))[1]
+    assert "There was no new all-time high this year." in yearly_email.render_yearly_letter(PROFILE, letter_document(ath_dates=[]))[1]
+
+
+def test_every_all_time_high_has_its_own_star():
+    import yearly_chart
+    document = letter_document()
+    with patch.object(yearly_chart._Canvas, "star", autospec=True) as star:
+        assert yearly_email.render_journey_png(document)
+    gold = [call.args[1:4] for call in star.call_args_list if call.args[4] == yearly_chart.GOLD]
+    assert len(gold) == len(document["ath_dates"]) == len({position[0] for position in gold})
+    assert [radius for _, _, radius in gold].count(26) == 1
+
+
+def test_money_and_journey_share_one_section():
+    text, markup = yearly_email.render_yearly_letter(PROFILE, letter_document(), chart_src="cid:journey")[1:]
+    assert "THE MONEY" not in markup and markup.count("THE JOURNEY") == 1
+    assert "Your portfolio returned +45.30%. WIG returned +28.40%." in text
+    without_history = yearly_email.render_yearly_letter(PROFILE, letter_document(journey={}))[1]
+    assert "You started 2026 with" in without_history and "all-time high" not in without_history
 
 
 @pytest.mark.parametrize("months,shift", [(1, 0), (12, -60), (5, -200)])
@@ -181,14 +199,6 @@ def test_markup_is_gmail_safe_and_keeps_data_inside_the_message():
     assert markup.count("<table") == markup.count("</table>")
     padded = re.findall(r'<td[^>]*padding:(?:40|52)px[^>]*>', markup)
     assert padded and all('bgcolor="#07091A"' in cell for cell in padded)
-
-
-@pytest.mark.parametrize("value,label,unit", [
-    (900, "900", "PLN"), (16000, "16.0", "thousand PLN"), (250000, "250", "thousand PLN"), (1268779, "1.27", "million PLN"),
-])
-def test_chart_labels_share_one_unit(value, label, unit):
-    points, chart_unit = yearly_email._money_points({"start_value_pln": value, "monthly_returns": []})
-    assert (points[0]["label"], chart_unit) == (label, unit)
 
 
 def test_names_are_escaped():
