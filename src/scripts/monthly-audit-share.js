@@ -217,7 +217,7 @@
             ctx.fillText(value, x, y);
         };
         text('roastfolio', 72, 96, 38, '#23352a', 400, 500);
-        text('MONTHLY EDITION', 740, 96, 20, '#23352a', 268);
+        text(model.edition || 'MONTHLY EDITION', 740, 96, 20, '#23352a', 268);
         text(model.title, 72, 225, 66, '#17281e');
         text('Wrapped.', 72, 310, 84, '#17281e');
         text(model.twr, 64, 495, 158, '#17281e');
@@ -379,14 +379,119 @@
         }
         ctx.setLineDash([]);
         const missing = ['portfolio_pct', 'benchmark_pct'].map((key, i) => points.some(point => finite(point[key])) ? '' : `${i ? 'Benchmark' : 'Portfolio'} unavailable`).filter(Boolean);
-        text(missing.length ? missing.join(' · ') : 'Not PLN-adjusted · weekends extrapolated', 72, 1137, 18, '#aab7c5');
+        text(missing.length ? missing.join(' · ') : model.edition ? 'Native currency · dated observations' : 'Not PLN-adjusted · weekends extrapolated', 72, 1137, 18, '#aab7c5');
         text(`Max drawdown  ${model.maxDrawdown}`, 72, 1170, 28, '#f4f5f7');
         ctx.fillStyle = '#384250'; ctx.fillRect(72, 1220, 936, 1);
-        text('A month in perspective. Not investment advice.', 72, 1282, 22, '#aab7c5');
+        text(model.edition ? 'A year in perspective. Not investment advice.' : 'A month in perspective. Not investment advice.', 72, 1282, 22, '#aab7c5');
         return canvas;
     }
 
     let activeDialog = null;
+
+    function bindEmail(dialog, send) {
+        const emailBtn = dialog.querySelector('[data-email]');
+        const privacy = dialog.querySelector('[data-private]');
+        const status = dialog.querySelector('[role="status"]');
+        let emailing = false;
+        let recipientPromptOpen = false;
+
+        const executeEmailSend = async scope => {
+            if (emailing) return;
+            emailing = true;
+            emailBtn.disabled = true;
+            status.textContent = 'Sending recap email…';
+            try {
+                const res = await send({
+                    hideCash: Boolean(privacy && privacy.checked),
+                    recipientScope: scope,
+                });
+                const msg = (res && res.message) || (scope === 'me'
+                    ? 'Recap email sent to you.'
+                    : 'Recap email sent to configured recipient(s).');
+                status.textContent = `✓ ${msg}`;
+            } catch (error) {
+                status.textContent = error.message || 'Failed to send recap email.';
+            } finally {
+                emailing = false;
+                emailBtn.disabled = false;
+            }
+        };
+
+        emailBtn.addEventListener('click', async () => {
+            if (emailing) return;
+
+            let profile = null;
+            try {
+                if (window.UserProfile && typeof window.UserProfile.get === 'function') {
+                    profile = await window.UserProfile.get();
+                }
+            } catch (_) {}
+
+            const primaryEmail = (profile && profile.email) || '';
+            const additional = (profile && profile.settings && Array.isArray(profile.settings.notificationEmails))
+                ? profile.settings.notificationEmails.filter(e => e && e !== primaryEmail)
+                : [];
+
+            // If more than one email address on share list, prompt user to choose recipient scope
+            if (primaryEmail && additional.length > 0) {
+                const promptEl = dialog.querySelector('.ma-recipient-prompt');
+                if (recipientPromptOpen) {
+                    promptEl.style.display = 'none';
+                    recipientPromptOpen = false;
+                    return;
+                }
+                recipientPromptOpen = true;
+                promptEl.style.display = 'block';
+                const allCount = additional.length + 1;
+                const allEmails = [primaryEmail, ...additional];
+                const escapeText = s => String(s || '').replace(/[&<>"']/g, c => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                }[c]));
+
+                promptEl.innerHTML = `
+                    <div class="ma-recipient-prompt-card">
+                        <h4 class="ma-recipient-prompt-title">Share recap with:</h4>
+                        <div class="ma-recipient-choices">
+                            <label class="ma-recipient-choice">
+                                <input type="radio" name="ma-recipient-scope" value="me" checked>
+                                <div class="ma-recipient-choice-body">
+                                    <strong>Just me</strong>
+                                    <span class="ma-recipient-subtext">${escapeText(primaryEmail)}</span>
+                                </div>
+                            </label>
+                            <label class="ma-recipient-choice">
+                                <input type="radio" name="ma-recipient-scope" value="all">
+                                <div class="ma-recipient-choice-body">
+                                    <strong>All emails on list (${allCount})</strong>
+                                    <span class="ma-recipient-subtext" title="${escapeText(allEmails.join(', '))}">${escapeText(allEmails.join(', '))}</span>
+                                </div>
+                            </label>
+                        </div>
+                        <div class="ma-recipient-actions">
+                            <button type="button" class="ma-recipient-btn-send" data-send-choice>Send recap email</button>
+                            <button type="button" class="ma-recipient-btn-cancel" data-cancel-choice>Cancel</button>
+                        </div>
+                    </div>
+                `;
+
+                promptEl.querySelector('[data-send-choice]').addEventListener('click', () => {
+                    const selectedRadio = promptEl.querySelector('input[name="ma-recipient-scope"]:checked');
+                    promptEl.style.display = 'none';
+                    recipientPromptOpen = false;
+                    executeEmailSend(selectedRadio ? selectedRadio.value : 'me');
+                });
+                promptEl.querySelector('[data-cancel-choice]').addEventListener('click', () => {
+                    promptEl.style.display = 'none';
+                    recipientPromptOpen = false;
+                    status.textContent = 'Email sharing cancelled.';
+                });
+                return;
+            }
+
+            executeEmailSend('me');
+        });
+    }
+
     function open(item, options = {}) {
         if (activeDialog) return;
         const opener = document.activeElement;
@@ -413,127 +518,16 @@
         const privacy = dialog.querySelector('[data-private]');
         const share = dialog.querySelector('[data-share]');
         const download = dialog.querySelector('[data-download]');
-        const emailBtn = dialog.querySelector('[data-email]');
         const status = dialog.querySelector('[role="status"]');
         let file = null;
         let generation = 0;
         let sharing = false;
-        let emailing = false;
-        let recipientPromptOpen = false;
 
-        const executeEmailSend = async (scope = 'all') => {
-            if (emailing) return;
-            emailing = true;
-            emailBtn.disabled = true;
-            status.textContent = 'Sending recap email…';
-            try {
-                let res = null;
-                const emailOpts = {
-                    hideCash: Boolean(privacy && privacy.checked),
-                    recipientScope: scope,
-                };
-                if (options && typeof options.onEmail === 'function') {
-                    res = await options.onEmail(emailOpts);
-                } else if (typeof window.sendMonthlyRecapEmail === 'function') {
-                    res = await window.sendMonthlyRecapEmail(item.period, emailOpts);
-                } else {
-                    throw new Error('Email notification handler unavailable.');
-                }
-                const msg = (res && res.message) || (scope === 'me'
-                    ? 'Recap email sent to you.'
-                    : 'Recap email sent to configured recipient(s).');
-                status.textContent = `✓ ${msg}`;
-            } catch (error) {
-                status.textContent = error.message || 'Failed to send recap email.';
-            } finally {
-                emailing = false;
-                emailBtn.disabled = false;
-            }
-        };
-
-        if (emailBtn) {
-            emailBtn.addEventListener('click', async () => {
-                if (emailing) return;
-
-                let profile = null;
-                try {
-                    if (window.UserProfile && typeof window.UserProfile.get === 'function') {
-                        profile = await window.UserProfile.get();
-                    }
-                } catch (_) {}
-
-                const primaryEmail = (profile && profile.email) || '';
-                const additional = (profile && profile.settings && Array.isArray(profile.settings.notificationEmails))
-                    ? profile.settings.notificationEmails.filter(e => e && e !== primaryEmail)
-                    : [];
-
-                // If more than one email address on share list, prompt user to choose recipient scope
-                if (primaryEmail && additional.length > 0) {
-                    const promptEl = dialog.querySelector('.ma-recipient-prompt');
-                    if (!promptEl) {
-                        return executeEmailSend('all');
-                    }
-                    if (recipientPromptOpen) {
-                        promptEl.style.display = 'none';
-                        recipientPromptOpen = false;
-                        return;
-                    }
-                    recipientPromptOpen = true;
-                    promptEl.style.display = 'block';
-                    const allCount = additional.length + 1;
-                    const allEmails = [primaryEmail, ...additional];
-                    const escapeText = s => String(s || '').replace(/[&<>"']/g, c => ({
-                        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-                    }[c]));
-
-                    promptEl.innerHTML = `
-                        <div class="ma-recipient-prompt-card">
-                            <h4 class="ma-recipient-prompt-title">Share recap with:</h4>
-                            <div class="ma-recipient-choices">
-                                <label class="ma-recipient-choice">
-                                    <input type="radio" name="ma-recipient-scope" value="me" checked>
-                                    <div class="ma-recipient-choice-body">
-                                        <strong>Just me</strong>
-                                        <span class="ma-recipient-subtext">${escapeText(primaryEmail)}</span>
-                                    </div>
-                                </label>
-                                <label class="ma-recipient-choice">
-                                    <input type="radio" name="ma-recipient-scope" value="all">
-                                    <div class="ma-recipient-choice-body">
-                                        <strong>All emails on list (${allCount})</strong>
-                                        <span class="ma-recipient-subtext" title="${escapeText(allEmails.join(', '))}">${escapeText(allEmails.join(', '))}</span>
-                                    </div>
-                                </label>
-                            </div>
-                            <div class="ma-recipient-actions">
-                                <button type="button" class="ma-recipient-btn-send" data-send-choice>Send recap email</button>
-                                <button type="button" class="ma-recipient-btn-cancel" data-cancel-choice>Cancel</button>
-                            </div>
-                        </div>
-                    `;
-
-                    const sendChoiceBtn = promptEl.querySelector('[data-send-choice]');
-                    const cancelChoiceBtn = promptEl.querySelector('[data-cancel-choice]');
-
-                    sendChoiceBtn.addEventListener('click', () => {
-                        const selectedRadio = promptEl.querySelector('input[name="ma-recipient-scope"]:checked');
-                        const scope = selectedRadio ? selectedRadio.value : 'all';
-                        promptEl.style.display = 'none';
-                        recipientPromptOpen = false;
-                        executeEmailSend(scope);
-                    });
-
-                    cancelChoiceBtn.addEventListener('click', () => {
-                        promptEl.style.display = 'none';
-                        recipientPromptOpen = false;
-                        status.textContent = 'Email sharing cancelled.';
-                    });
-                    return;
-                }
-
-                executeEmailSend('me');
-            });
-        }
+        bindEmail(dialog, emailOpts => {
+            if (typeof options.onEmail === 'function') return options.onEmail(emailOpts);
+            if (typeof window.sendMonthlyRecapEmail === 'function') return window.sendMonthlyRecapEmail(item.period, emailOpts);
+            throw new Error('Email notification handler unavailable.');
+        });
         const prepare = () => {
             const version = ++generation;
             file = null; share.disabled = download.disabled = true;
@@ -590,5 +584,5 @@
         buildModel, buildJourney, drawPoster, headline, periodTitle, shortBenchmarkName,
         cleanTicker, resolveHoldingDisplayName,
     });
-    window.MonthlyAuditShare = Object.freeze({ open });
+    window.MonthlyAuditShare = Object.freeze({ open, bindEmail });
 })();

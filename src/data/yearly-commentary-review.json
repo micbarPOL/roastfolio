@@ -1,0 +1,210 @@
+[
+  {
+    "templateId": "COMPLETED_LOSS",
+    "scenarioKey": "Completed year",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "Annual return below zero",
+    "messageTemplate": "A down year. The benchmark is context, not a consolation prize.\n\nThe portfolio returned -3.00%. A relative win cannot turn a loss into a gain."
+  },
+  {
+    "templateId": "COMPLETED_Q3_Q4_HIGH",
+    "scenarioKey": "Completed year",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "Q3 below -3%; Q4 positive; Q4 high; ending at least 1% below high",
+    "messageTemplate": "You made a new high in October, after the summer drawdown. The year still ended below it.\n\nQ3 fell 5.60%; Q4 recovered 7.90%. Annual return was 9.00%, ending 3.50% below the October high."
+  },
+  {
+    "templateId": "COMPLETED_HIGH_BELOW",
+    "scenarioKey": "Completed year",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "New high; year ended at least 1% below it",
+    "messageTemplate": "You made a new high, then ended the year below it.\n\nThe portfolio returned 9.00% for the year and finished 2.00% below its running performance high."
+  },
+  {
+    "templateId": "COMPLETED_Q3_Q4_RECOVERY",
+    "scenarioKey": "Completed year",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "Q3 below -3%; Q4 positive",
+    "messageTemplate": "The summer drawdown tested the year. The fourth quarter rebuilt it.\n\nAfter a -5.60% Q3, the portfolio recovered 7.90% in Q4 and finished the year up 9.00%."
+  },
+  {
+    "templateId": "COMPLETED_STRONG_Q1_WEAK_Q3",
+    "scenarioKey": "Completed year",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "Q1 at least +5%; Q3 below -3%",
+    "messageTemplate": "A strong opening. A difficult third quarter.\n\nQ1 gained 6.00%; Q3 gave back 5.00%. The full-year result was 9.00%."
+  },
+  {
+    "templateId": "COMPLETED_POSITIVE_FALLBACK",
+    "scenarioKey": "Completed year",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "Positive return; no higher-priority scenario",
+    "messageTemplate": "A positive year, with every quarter adding a different chapter.\n\nThe portfolio returned 9.00% across the year. The path matters as much as the closing number."
+  },
+  {
+    "templateId": "COMPLETED_ZERO_FALLBACK",
+    "scenarioKey": "Completed year",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "Exactly 0%; currently uses the positive-year fallback",
+    "messageTemplate": "A positive year, with every quarter adding a different chapter.\n\nThe portfolio returned 0.00% across the year. The path matters as much as the closing number."
+  },
+  {
+    "templateId": "GENERATOR_MISSING_RETURN",
+    "scenarioKey": "Completed year",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "Missing return; generator branch only (report endpoint returns 404)",
+    "messageTemplate": "Not enough history to tell this year's return story.\n\nA return needs two dated observations. Missing history is not a zero return."
+  },
+  {
+    "templateId": "QUARTER_MISSING",
+    "scenarioKey": "Quarter",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "Missing quarterly return",
+    "messageTemplate": "Insufficient dated observations for a quarterly return."
+  },
+  {
+    "templateId": "QUARTER_DEEP_LOSS",
+    "scenarioKey": "Quarter",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "Quarterly return at or below -5%",
+    "messageTemplate": "The portfolio fell 6.00% this quarter. This marks a drawdown, not its cause."
+  },
+  {
+    "templateId": "QUARTER_LOSS",
+    "scenarioKey": "Quarter",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "Quarterly return below 0% and above -5%",
+    "messageTemplate": "A 2.00% pullback interrupted the prior trend."
+  },
+  {
+    "templateId": "QUARTER_STRONG_GAIN",
+    "scenarioKey": "Quarter",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "Quarterly return at or above +5%",
+    "messageTemplate": "A strong quarter: 6.00% time-weighted return."
+  },
+  {
+    "templateId": "QUARTER_GAIN",
+    "scenarioKey": "Quarter",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "Quarterly return above 0% and below +5%",
+    "messageTemplate": "The portfolio advanced 2.00% this quarter."
+  },
+  {
+    "templateId": "QUARTER_FLAT",
+    "scenarioKey": "Quarter",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "Quarterly return exactly 0%",
+    "messageTemplate": "The quarter ended near its starting performance level."
+  },
+  {
+    "templateId": "BENCHMARK_AHEAD",
+    "scenarioKey": "Benchmark (generated only)",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "Portfolio ahead of benchmark",
+    "messageTemplate": "Portfolio +9.00% versus benchmark +6.80%: outperformed by 2.20 percentage points."
+  },
+  {
+    "templateId": "BENCHMARK_BEHIND",
+    "scenarioKey": "Benchmark (generated only)",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "Portfolio behind benchmark",
+    "messageTemplate": "Portfolio +9.00% versus benchmark +12.00%: underperformed by 3.00 percentage points."
+  },
+  {
+    "templateId": "BENCHMARK_MATCHED",
+    "scenarioKey": "Benchmark (generated only)",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "Portfolio matches benchmark",
+    "messageTemplate": "Portfolio +9.00% versus benchmark +9.00%: matched by 0.00 percentage points."
+  },
+  {
+    "templateId": "BENCHMARK_MISSING",
+    "scenarioKey": "Benchmark (generated only)",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "Benchmark unavailable",
+    "messageTemplate": "Benchmark comparison unavailable for this period."
+  },
+  {
+    "templateId": "DRAWDOWN_OPEN",
+    "scenarioKey": "Drawdown ending (generated only)",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "At least 1% below running high",
+    "messageTemplate": "The year closed 3.50% below the running unit-price high; recovery remains open."
+  },
+  {
+    "templateId": "DRAWDOWN_HIGH",
+    "scenarioKey": "Drawdown ending (generated only)",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "At the running high",
+    "messageTemplate": "The year ended at the running unit-price high."
+  },
+  {
+    "templateId": "DRAWDOWN_SMALL_NEGATIVE",
+    "scenarioKey": "Drawdown ending (generated only)",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "Below high by less than 1% (current generator wording)",
+    "messageTemplate": "The year ended above the previous unit-price high."
+  },
+  {
+    "templateId": "DRAWDOWN_MISSING",
+    "scenarioKey": "Drawdown ending (generated only)",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "End drawdown unavailable",
+    "messageTemplate": "Year-end drawdown is unavailable without dated unit-price history."
+  },
+  {
+    "templateId": "DEEPEST_OBSERVED",
+    "scenarioKey": "Drawdown depth (generated only)",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "Maximum drawdown available",
+    "messageTemplate": "The deepest observed drawdown was 14.40%. It describes the path, not the annual return."
+  },
+  {
+    "templateId": "DEEPEST_MISSING",
+    "scenarioKey": "Drawdown depth (generated only)",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "Maximum drawdown unavailable",
+    "messageTemplate": "Deepest drawdown is unavailable for this period."
+  },
+  {
+    "templateId": "ACTIVITY_12",
+    "scenarioKey": "Activity (generated only)",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "12 BUY / SELL transactions",
+    "messageTemplate": "12 buys and sells were recorded. Turnover measures trading volume, not investment return."
+  },
+  {
+    "templateId": "ACTIVITY_0",
+    "scenarioKey": "Activity (generated only)",
+    "intensity": "standard",
+    "tone": "factual",
+    "titleTemplate": "0 BUY / SELL transactions",
+    "messageTemplate": "No buy or sell transactions were recorded; this does not imply zero portfolio return."
+  }
+]

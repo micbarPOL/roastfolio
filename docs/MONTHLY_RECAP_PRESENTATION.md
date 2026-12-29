@@ -25,6 +25,57 @@ Missing dated history shows unavailable text, never a nominal-value fallback.
 The keyboard-operable scrubber reads actual stored dates and values, including
 “No data”. Deposits and withdrawals do not affect chart geometry.
 
+## Annual audit: calendar story with explicit gaps
+
+`GET /monthly-wraps?year=YYYY` returns a `YEARLY_AUDIT` document stored under
+`WRAP#YEAR#YYYY`. Historical documents are cached; the current year is refreshed
+daily or with `refresh=1`. A year with insufficient dated observations returns
+404. The selected year comes from the active monthly period when switching views.
+
+The annual schema version 4 contract contains `overall_twr_pct`, nominal-change and external-flow
+amounts, `as_of_date` and `is_partial`; `monthly_returns` has one row per calendar
+month through that date, with null performance preserved; and `quarterly_returns`
+uses the same dated unit-price method. Monthly and quarterly percentages compound
+and are not summed. `drawdown_series` contains observed dates only. No synthetic
+observations or zero fill are added. Each drawdown observation has the date of its running
+unit-price peak, including peaks before the selected year. The journey marks unit-price
+performance highs, not balance records caused by deposits. Consecutive daily highs are
+grouped into one marker, while the daily cursor still identifies every observed high.
+Dense series omit redundant dots but retain isolated observations and all cursor values.
+Missing portfolio days break
+chart segments and lake shapes. The benchmark line joins actual quotes at most four
+calendar days apart; longer gaps break the line, and tooltips show unavailable values
+for days without a quote. Lake duration is the elapsed calendar days from the observed
+peak to observed recovery, or to the last observation for an open lake; the shown depth
+includes available observations since the peak, even before the report year. Incomplete observations are labelled.
+
+`asset_contributions` is in nominal PLN and includes a cash/unattributed residual
+when needed to reconcile to nominal change. The five holdings with the largest absolute
+contributions appear first, with remaining holdings in a scrollable disclosure; the
+residual is displayed separately. This is not a percentage-return ranking.
+`trading_activity` reports BUY + SELL volume separately from investment return;
+its `monthly` array contains period, transaction count and turnover through the cutoff.
+The yearly email's then-and-now table lists holdings above 10% at the opening boundary
+or at least 5% at the closing boundary. Smaller closing positions are omitted from the
+table and grouped in the allocation bar. Opening holdings fully sold during the year
+carry their latest in-year SELL date into the closing column.
+`journey` and `market_context` retain native benchmark currencies and actual quote
+dates; `story.benchmark_spread_pp` is the selected comparison in percentage points.
+`comparison_years` uses the same month/day cutoff for YTD comparisons and labels
+partial rows. `story` contains deterministic, curated text derived only from these
+facts; no generative model or inferred market cause is used.
+
+The annual poster is drawn locally using the monthly poster renderer. It hides PLN
+amounts by default; the user may explicitly include nominal market gain. It never
+includes identity, holdings, portfolio value, cash flows or contribution amounts.
+The yearly letter (`lambda/yearly_email.py`) reuses the monthly email shell, notification
+switch, recipients and `hideCashInNotifications`. It is sent automatically on 1 January by the
+monthly schedule, never after a recalculation. Manual sending asks for "Just me" or the whole
+list and defaults to the owner. Each recipient gets a separate message. The journey line chart is
+a PNG drawn with numpy (`lambda/yearly_chart.py`) and embedded in the message; other charts are
+HTML tables, so no portfolio data is sent to a chart service. Pillow is avoided because it would
+bring the Lambda package to the 250 MB limit.
+
 Benchmark returns are explicitly in their native currency, not converted to PLN.
 MSCI World is a proxy; the IWDA listing is quoted in EUR, not fund-base USD.
 Deepest drawdown, month-end drawdown and its change remain compact metrics;

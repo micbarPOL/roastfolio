@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>roastfolio | Yearly recap proposal</title>
+<link rel="stylesheet" href="../../src/styles/monthly-audit.css">
+<style>
+* { box-sizing: border-box; letter-spacing: 0; }
+body { margin: 0; background: #18202b; font-family: Aptos, 'Segoe UI', 'Helvetica Neue', sans-serif; }
+html[data-theme="light"] body { background: #fffefb; }
+.monthly-audit-shell { max-width: 1180px; margin: auto; padding: 20px 36px 64px; color: var(--ma-text); }
+button { font: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--ma-accent); outline-offset: 3px; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.top, .toolbar, .cover-top, .section-top, .readout, .legend, .share-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.top { padding-bottom: 18px; border-bottom: 1px solid var(--ma-border); }
+.brand { color: var(--ma-text); font-size: 24px; font-weight: 750; }
+.top-actions { display: flex; gap: 8px; align-items: center; }
+.quiet { min-height: 44px; padding: 8px 14px; color: var(--ma-text); background: transparent; border: 1px solid var(--ma-border); border-radius: 6px; }
+.toolbar { padding: 20px 0; flex-wrap: wrap; }
+.tabs { display: flex; padding: 4px; background: var(--ma-inset); border: 1px solid var(--ma-border); border-radius: 6px; }
+.tabs button { min-height: 36px; border: 0; border-radius: 4px; padding: 0 16px; background: transparent; color: var(--ma-muted); }
+.tabs [aria-selected="true"] { background: var(--ma-bg); color: var(--ma-text); }
+.period { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+.year-label { color: var(--ma-text); font-weight: 750; }
+.demo { color: var(--ma-muted); font-size: 12px; }
+.cover { background: #d0f5b0; color: #1c2c22; border-radius: 8px; padding: 32px 36px; }
+.cover * { color: #1c2c22; }
+.cover .ink-soft { color: #344634; }
+.cover .brand { font-size: 24px; font-weight: 700; }
+.cover .quiet { border-color: #1c2c2260; color: #1c2c22; background: #ffffff55; }
+.cover .kicker { font-size: 12px; font-weight: 750; margin: 32px 0 10px; }
+.cover h1 { font-size: 48px; line-height: 1.08; margin: 0; max-width: 800px; }
+.cover .summary { max-width: 720px; margin: 14px 0 0; font-size: 16px; }
+.cover-bottom { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 24px; margin-top: 30px; }
+.cover-metrics { display: flex; gap: 46px; flex-wrap: wrap; align-items: end; }
+.cover-metrics > div { display: grid; gap: 4px; }
+.cover-metrics strong { font-size: 28px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.cover-metrics .primary { font-size: 72px; }
+.cover-metrics span, .cover-benchmark { font-size: 12px; }
+.cover-benchmark { display: grid; gap: 4px; }
+.cover-benchmark strong { font-size: 20px; }
+.cover-note { margin: 20px 0 0; font-size: 12px; }
+.numbers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; padding: 25px 0 26px; border-bottom: 1px solid var(--ma-border); }
+.numbers > div { display: grid; align-content: start; gap: 4px; }
+.numbers strong { font-size: 24px; font-variant-numeric: tabular-nums; }
+.muted, .numbers span, .note { color: var(--ma-muted); font-size: 12px; }
+.positive { color: var(--ma-positive); }
+.negative { color: var(--ma-negative); }
+.chapter { padding: 32px 0; border-bottom: 1px solid var(--ma-border); }
+.eyebrow { color: var(--ma-muted); font-size: 11px; font-weight: 750; text-transform: uppercase; margin-bottom: 7px; }
+.chapter h2, .share-end h2 { font-size: 24px; line-height: 1.2; margin: 0 0 8px; }
+.chapter h3 { font-size: 16px; margin: 0 0 8px; }
+.chapter p, .share-end p { font-size: 14px; line-height: 1.55; margin: 0 0 12px; max-width: 840px; }
+.legend { justify-content: start; flex-wrap: wrap; color: var(--ma-muted); font-size: 12px; margin: 20px 0 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 20px; border-top: 3px solid var(--ma-chart); }
+.legend .bench { border-top: 2px dashed var(--ma-accent); }
+.legend .star { color: var(--ma-positive); font-size: 17px; }
+.plot { position: relative; }
+canvas.chart { display: block; width: 100%; height: 260px; }
+canvas.chart:focus-visible { outline: 3px solid var(--ma-accent); outline-offset: 2px; }
+.readout { justify-content: start; flex-wrap: wrap; padding: 13px 0; border-top: 1px solid var(--ma-border); font-size: 13px; }
+.readout strong { font-size: 15px; }
+.readout span { color: var(--ma-muted); }
+.months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; }
+.month { min-height: 72px; min-width: 0; display: grid; align-content: center; gap: 3px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--ma-text); }
+.month span { color: var(--ma-muted); font-size: 11px; }
+.month strong { font-size: 12px; font-variant-numeric: tabular-nums; }
+.month[aria-pressed="true"] { background: var(--ma-inset); border-color: var(--ma-accent); }
+.quarter-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin-top: 25px; }
+.quarter { border-top: 2px solid var(--ma-border); padding-top: 10px; }
+.quarter strong { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
+.quarter p { color: var(--ma-muted); font-size: 12px; margin: 4px 0 0; }
+.split { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 42px; }
+.mover { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(80px, 2fr) minmax(90px, auto); align-items: center; gap: 12px; min-height: 38px; font-size: 13px; }
+.mover span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mover strong { text-align: right; font-variant-numeric: tabular-nums; }
+.track { height: 8px; background: var(--ma-inset); }
+.track i { display: block; height: 100%; background: var(--ma-chart); }
+.track.negative i { background: var(--ma-negative); }
+.metrics { display: flex; gap: 30px; flex-wrap: wrap; margin-top: 16px; }
+.metrics div { display: grid; gap: 3px; }
+.metrics strong { font-size: 23px; font-variant-numeric: tabular-nums; }
+.turnover { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: end; gap: 7px; margin-top: 20px; }
+.turn-month { display: grid; gap: 5px; justify-items: center; font-size: 11px; color: var(--ma-muted); }
+.turn-bar { height: 86px; width: 100%; display: flex; align-items: end; justify-content: center; border-bottom: 1px solid var(--ma-border); }
+.turn-bar i { width: min(28px, 75%); background: var(--ma-accent); border-radius: 2px 2px 0 0; }
+.turn-month strong { font-size: 11px; color: var(--ma-text); font-variant-numeric: tabular-nums; }
+.market-row { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(100px, 2fr) minmax(95px, 1fr); gap: 16px; align-items: center; min-height: 64px; border-bottom: 1px solid var(--ma-border); }
+.market-row > div:first-child { display: grid; gap: 3px; }
+.market-row strong { font-size: 14px; }
+.market-row small { color: var(--ma-muted); font-size: 11px; }
+.market-axis { position: relative; height: 32px; border-bottom: 1px solid var(--ma-border); }
+.market-axis::before { content: ''; position: absolute; top: 0; bottom: 0; left: 36%; border-left: 1px solid var(--ma-border); }
+.marker { position: absolute; top: 12px; width: 12px; height: 12px; border-radius: 50%; transform: translateX(-50%); background: var(--ma-accent); }
+.marker.portfolio { width: 4px; height: 24px; top: 6px; border-radius: 2px; background: var(--ma-chart); }
+.market-result { text-align: right; font-variant-numeric: tabular-nums; }
+.market-result span { display: block; color: var(--ma-muted); font-size: 11px; }
+.history-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) 85px 100px; gap: 16px; align-items: center; min-height: 48px; border-bottom: 1px solid var(--ma-border); font-size: 13px; }
+.history-track { position: relative; height: 18px; }
+.history-track::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px solid var(--ma-muted); }
+.history-track i { position: absolute; height: 10px; top: 4px; background: var(--ma-chart); }
+.history-track i.negative { background: var(--ma-negative); }
+.history-row strong, .history-row small { text-align: right; font-variant-numeric: tabular-nums; }
+.history-row small { color: var(--ma-muted); font-size: 11px; }
+.share-end { display: flex; justify-content: space-between; gap: 20px; align-items: center; padding: 32px 0; }
+dialog { width: min(800px, calc(100% - 24px)); max-height: 94vh; overflow: auto; padding: 24px; border: 1px solid var(--ma-border); border-radius: 8px; background: var(--ma-bg); color: var(--ma-text); }
+dialog::backdrop { background: #071018cc; }
+.dialog-head { display: flex; justify-content: space-between; align-items: start; gap: 16px; }
+.dialog-head h2 { margin: 2px 0 0; font-size: 23px; }
+.dialog-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, .8fr); gap: 24px; margin-top: 20px; }
+.poster-preview { background: var(--ma-inset); display: grid; place-items: center; padding: 12px; }
+.poster-preview canvas { display: block; width: min(100%, 300px); height: auto; }
+.dialog-options { display: grid; align-content: start; gap: 12px; }
+.dialog-options h3 { margin: 0; font-size: 16px; }
+.dialog-options label { display: flex; align-items: center; gap: 8px; font-size: 13px; min-height: 44px; }
+.dialog-options input { width: 18px; height: 18px; }
+.dialog-options p { color: var(--ma-muted); font-size: 12px; margin: 0; }
+.dialog-options button { min-height: 44px; border: 1px solid var(--ma-border); border-radius: 6px; color: var(--ma-text); background: var(--ma-inset); }
+.dialog-options .primary-action { color: #1c2c22; background: #d0f5b0; border-color: #d0f5b0; font-weight: 700; }
+.dialog-status { min-height: 20px; }
+@media (max-width: 760px) {
+  .monthly-audit-shell { padding: 16px 18px 48px; }
+  .cover { padding: 24px 22px; }
+  .cover h1 { font-size: 32px; }
+  .cover-metrics .primary { font-size: 50px; }
+  .cover-metrics { gap: 22px; }
+  .numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .months { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .quarter-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .split { grid-template-columns: 1fr; gap: 24px; }
+  canvas.chart { height: 215px; }
+  .turnover { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 18px; }
+  .market-row { grid-template-columns: 86px minmax(70px, 1fr) 85px; gap: 8px; }
+  .history-row { grid-template-columns: 45px minmax(50px, 1fr) 63px 74px; gap: 8px; }
+  .share-end { align-items: start; flex-direction: column; }
+  .dialog-grid { grid-template-columns: 1fr; }
+  .poster-preview canvas { max-width: 220px; }
+  .period .demo { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="monthly-audit-shell">
+  <header class="top"><span class="brand">roastfolio</span><div class="top-actions"><button class="quiet" id="theme" type="button" title="Switch theme" aria-label="Switch to light theme">◐</button></div></header>
+  <nav class="toolbar" aria-label="Summary period"><div class="tabs" role="tablist" aria-label="Summary type"><button type="button" role="tab" aria-selected="false" disabled>Monthly</button><button type="button" role="tab" aria-selected="true">Yearly</button></div><div class="period"><span class="demo">Illustrative data · not a live account</span><span class="year-label">2026 · YTD</span></div></nav>
+  <section class="cover" aria-labelledby="cover-title">
+    <div class="cover-top"><div><div class="brand">roastfolio</div><span class="ink-soft" style="font-size:11px">YEARLY AUDIT</span></div><button class="quiet open-share" type="button">Share recap ↗</button></div>
+    <p class="kicker">2026 · YEAR TO DATE THROUGH 22 DEC</p>
+    <h1 id="cover-title">You made a new high. You're now below it.</h1>
+    <p class="summary ink-soft">A positive year with a pullback after the October performance high.</p>
+    <div class="cover-bottom"><div class="cover-metrics"><div><strong class="primary" id="annual-return">+9.00%</strong><span class="ink-soft">Portfolio time-weighted return</span></div><div><strong>+18,000 PLN</strong><span class="ink-soft">Market gain · net of external flows</span></div></div><div class="cover-benchmark"><span class="ink-soft">YOUR SELECTED BENCHMARK · WIG</span><strong>+2.20 pp ahead</strong><span class="ink-soft">WIG +6.80% · PLN</span></div></div>
+    <p class="cover-note ink-soft">Partial year · last observed snapshot: 22 Dec 2026</p>
+  </section>
+  <div class="numbers"><div><strong>5</strong><span>Performance highs</span></div><div><strong class="negative" id="max-dd">−14.41%</strong><span>Deepest drawdown from running high</span></div><div><strong class="negative" id="end-dd">−3.54%</strong><span>From latest performance high</span></div><div><strong>+40,000 PLN</strong><span>Net external cash flows, not return</span></div></div>
+  <section class="chapter" aria-labelledby="journey-title">
+    <div class="eyebrow">The journey</div><h2 id="journey-title">The year did not move in a straight line.</h2><p class="muted">A shared baseline for portfolio TWR and the selected benchmark.</p>
+    <div class="legend"><span><i></i> Portfolio TWR</span><span><i class="bench"></i> WIG · PLN</span><span><b class="star">★</b> New performance high</span></div>
+    <div class="plot"><canvas class="chart" id="journey" tabindex="0" role="slider" aria-label="Inspect monthly portfolio and benchmark returns" aria-valuemin="0" aria-valuemax="11" aria-valuenow="9" aria-valuetext="October"></canvas></div>
+    <div class="readout" aria-live="polite"><strong id="readout-month">October</strong><span id="readout-twr"></span><span id="readout-benchmark"></span><span id="readout-spread"></span><span id="readout-high"></span></div>
+    <div class="months" id="months" role="group" aria-label="Inspect a month"></div>
+    <p class="note">Benchmark uses its actual quote dates and native currency. A performance high is based on the portfolio unit price, not deposits.</p>
+    <div class="quarter-strip" id="quarters"></div>
+  </section>
+  <section class="chapter split"><div><div class="eyebrow">The holdings</div><h2>What moved the nominal result</h2><p class="muted">Contribution in PLN · not a ranking of percentage returns.</p><div id="movers"></div><p class="note">Includes an explicit cash and unattributed amount. Contributions reconcile to market gain.</p></div><div><div class="eyebrow">The path below the high</div><h2>Drawdown and recovery</h2><p class="muted">Drawdown from the running unit-price high.</p><canvas class="chart" id="drawdown" role="img" aria-label="Illustrative drawdown from the running unit-price high"></canvas><div class="metrics"><div><strong class="negative" id="deepest">−14.41%</strong><span class="muted">Deepest observed</span></div><div><strong class="negative" id="ending">−3.54%</strong><span class="muted">Still below the high</span></div></div></div></section>
+  <section class="chapter"><div class="eyebrow">Trading activity</div><h2>Activity over the year</h2><p class="muted">BUY + SELL turnover describes volume, not investment return.</p><div class="metrics"><div><strong id="total-trades">78</strong><span class="muted">BUY / SELL trades</span></div><div><strong id="total-turnover">146,000 PLN</strong><span class="muted">Total turnover</span></div><div><strong id="busy-month">Jul</strong><span class="muted">Highest monthly turnover</span></div></div><div class="turnover" id="turnover" aria-label="Monthly trading turnover"></div><p class="note">The current month ends on the latest observed date. Zero means no recorded trades; missing ledger data would be unavailable.</p></section>
+  <section class="chapter"><div class="eyebrow">Market context</div><h2>Your result alongside the markets</h2><p class="muted">Portfolio return <strong>+9.00%</strong>; the difference from each market is shown in percentage points.</p><div class="legend"><span><i></i> Your portfolio</span><span><i class="bench"></i> Market return</span></div><div id="markets"></div><p class="note">Market returns use native currencies and actual quote dates; foreign-currency returns are not PLN-converted. Portfolio and market dates may differ.</p></section>
+  <section class="chapter"><div class="eyebrow">A longer view</div><h2>How this year compares</h2><p class="muted">Time-weighted returns through 22 Dec in each year · drawdown shown separately.</p><div class="history-row muted"><span>Year</span><span>Portfolio TWR</span><span>Return</span><span>Max drawdown</span></div><div id="years"></div><p class="note">Like-for-like YTD cutoffs; actual observation dates can differ. A smaller loss is still a loss.</p></section>
+  <section class="share-end"><div><div class="eyebrow">Share your year</div><h2>Your year, in one image.</h2><p class="muted">A private preview before you share.</p></div><button class="quiet open-share" type="button">Share recap ↗</button></section>
+  <footer class="note">Illustrative 2026 dataset · not a live portfolio · not financial advice</footer>
+</main>
+<dialog class="monthly-audit-shell" id="share-dialog" aria-labelledby="share-title">
+  <div class="dialog-head"><div><span class="eyebrow">Your year, ready to go</span><h2 id="share-title">Share your recap.</h2></div><button class="quiet" id="close" type="button" aria-label="Close share preview">×</button></div>
+  <div class="dialog-grid"><div class="poster-preview"><canvas id="poster" width="1080" height="1350" role="img" aria-label="Illustrative yearly recap poster preview"></canvas></div><div class="dialog-options"><h3>Make it yours.</h3><label><input id="hide-amounts" type="checkbox" checked> Hide PLN amounts</label><p>Only this image is shared. Nothing is uploaded automatically.</p><button class="primary-action" id="share-image" type="button">Share image</button><button id="download" type="button">Download PNG</button><button type="button" disabled>Email recap · coming later</button><p class="dialog-status" id="share-status" role="status" aria-live="polite"></p></div></div>
+</dialog>
+<script>
+(() => {
+  const names = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const levels = [0,3,6,10,8,11,7,-2,-5,1,13,11,9];
+  const benchmark = [0,1,2,4,3,5,4,0,-1,2,4,5,6.8];
+  const turnover = [8,10,12,8,9,10,23,18,14,13,11,10];
+  const quarters = [{name:'Q1',note:'A strong opening.'},{name:'Q2',note:'The first pullback.'},{name:'Q3',note:'A difficult quarter.'},{name:'Q4',note:'Recovery, then another pullback.'}];
+  const markets = [{name:'WIG',currency:'PLN',value:6.8,date:'22 Dec'},{name:'S&P 500',currency:'USD',value:11.5,date:'21 Dec'},{name:'MSCI World',currency:'EUR',value:8.2,date:'21 Dec'}];
+  const years = [{year:2026,value:9,drawdown:-14.41},{year:2025,value:14.1,drawdown:-8.2},{year:2024,value:-12.4,drawdown:-21.3},{year:2023,value:7.2,drawdown:-10.1}];
+  const movers = [{name:'XTB',value:15200},{name:'ETF World',value:8100},{name:'CD Projekt',value:-7800},{name:'Cash & other',value:2500}];
+  const monthly = levels.slice(1).map((value,index) => ((100 + value) / (100 + levels[index]) - 1) * 100);
+  let high = 100;
+  const highs = levels.map((value,index) => { const next = 100 + value; const isHigh = index > 0 && next > high; high = Math.max(high,next); return isHigh; });
+  high = 100;
+  const drawdowns = levels.map(value => { high = Math.max(high,100 + value); return ((100 + value) / high - 1) * 100; });
+  const pct = value => `${value > 0 ? '+' : ''}${value.toFixed(2)}%`;
+  const pp = value => `${value > 0 ? '+' : ''}${value.toFixed(2)} pp`;
+  const money = value => `${value < 0 ? '−' : value > 0 ? '+' : ''}${Math.abs(value).toLocaleString('en-GB')} PLN`;
+  const monthGroup = document.querySelector('#months');
+  const dialog = document.querySelector('#share-dialog');
+  const privacy = document.querySelector('#hide-amounts');
+  let selected = 9;
+  let invokingButton = null;
+
+  function colors() {
+    const style = getComputedStyle(document.querySelector('main'));
+    return Object.fromEntries(['text','muted','border','accent','positive','negative','chart','bg'].map(key => [key, style.getPropertyValue(`--ma-${key}`).trim()]));
+  }
+  function prep(canvas) {
+    const bounds = canvas.getBoundingClientRect();
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = Math.round(bounds.width * ratio); canvas.height = Math.round(bounds.height * ratio);
+    const ctx = canvas.getContext('2d'); ctx.scale(ratio, ratio); ctx.clearRect(0, 0, bounds.width, bounds.height);
+    return {ctx, width:bounds.width, height:bounds.height};
+  }
+  function plot(canvas, isDrawdown = false) {
+    const {ctx,width,height} = prep(canvas); const palette = colors();
+    const left = 44, right = width - 18, top = 18, bottom = height - 31;
+    const xs = index => left + (right-left) * index / 12;
+    const ys = value => isDrawdown ? top + (-value/18)*(bottom-top) : bottom - (value+8)/24*(bottom-top);
+    const ticks = isDrawdown ? [0,-5,-10,-15] : [-5,0,5,10,15];
+    ctx.font = '12px Aptos, sans-serif'; ctx.textAlign = 'left';
+    ticks.forEach(value => { ctx.strokeStyle = palette.border; ctx.lineWidth = 1; ctx.setLineDash(value === 0 ? [] : [3,4]); ctx.beginPath(); ctx.moveTo(left,ys(value)); ctx.lineTo(right,ys(value)); ctx.stroke(); ctx.fillStyle = palette.muted; ctx.fillText(`${value}%`,2,ys(value)+4); }); ctx.setLineDash([]);
+    const path = values => { ctx.beginPath(); values.forEach((value,index) => index ? ctx.lineTo(xs(index),ys(value)) : ctx.moveTo(xs(index),ys(value))); };
+    if (isDrawdown) {
+      path(drawdowns); ctx.lineTo(right,ys(0)); ctx.lineTo(left,ys(0)); ctx.closePath(); ctx.globalAlpha=.16; ctx.fillStyle=palette.negative; ctx.fill(); ctx.globalAlpha=1;
+      path(drawdowns); ctx.strokeStyle=palette.negative; ctx.lineWidth=2.5; ctx.stroke();
+    } else {
+      path(benchmark); ctx.strokeStyle=palette.accent; ctx.lineWidth=2; ctx.setLineDash([6,5]); ctx.stroke(); ctx.setLineDash([]);
+      path(levels); ctx.strokeStyle=palette.chart; ctx.lineWidth=3; ctx.stroke();
+      highs.forEach((isHigh,index) => { if (!isHigh) return; ctx.fillStyle=palette.positive; ctx.font='15px sans-serif'; ctx.fillText('★',xs(index)-7,Math.max(14,ys(levels[index])-11)); });
+      const position = selected+1; ctx.strokeStyle=palette.muted; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(xs(position),top); ctx.lineTo(xs(position),bottom); ctx.stroke();
+      ctx.beginPath(); ctx.arc(xs(position),ys(levels[position]),5,0,Math.PI*2); ctx.fillStyle=palette.chart; ctx.fill();
+    }
+    ctx.font='11px Aptos, sans-serif'; ctx.fillStyle=palette.muted; ctx.textAlign='center'; [0,3,6,9,12].forEach(index => ctx.fillText(index ? names[index-1] : 'Start',xs(index),height-6));
+  }
+  function select(index, focus = false) {
+    selected = Math.max(0,Math.min(11,index)); const point=selected+1;
+    monthGroup.querySelectorAll('button').forEach((button,buttonIndex) => button.setAttribute('aria-pressed',String(buttonIndex===selected)));
+    document.querySelector('#readout-month').textContent=names[selected];
+    document.querySelector('#readout-twr').textContent=`Portfolio YTD ${pct(levels[point])}`;
+    document.querySelector('#readout-benchmark').textContent=`WIG ${pct(benchmark[point])}`;
+    document.querySelector('#readout-spread').textContent=`Difference ${pp(levels[point]-benchmark[point])}`;
+    document.querySelector('#readout-high').textContent=highs[point] ? '★ New performance high' : 'No new high this month';
+    const chart=document.querySelector('#journey'); chart.setAttribute('aria-valuenow',selected); chart.setAttribute('aria-valuetext',`${names[selected]}, portfolio ${pct(levels[point])}, WIG ${pct(benchmark[point])}`);
+    if (focus) monthGroup.querySelectorAll('button')[selected].focus();
+    plot(chart);
+  }
+  monthly.forEach((value,index) => { const button=document.createElement('button'); button.type='button'; button.className='month'; button.innerHTML=`<span>${names[index]}</span><strong class="${value < 0 ? 'negative' : 'positive'}">${pct(value)}</strong>`; button.addEventListener('click',() => select(index)); monthGroup.append(button); });
+  document.querySelector('#journey').addEventListener('keydown',event => { if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); select(selected+(event.key === 'ArrowRight' ? 1 : -1)); } });
+  document.querySelector('#quarters').innerHTML=quarters.map((quarter,index) => { const value=((100+levels[(index+1)*3])/(100+levels[index*3])-1)*100; return `<article class="quarter"><span class="muted">${quarter.name}</span><strong class="${value < 0 ? 'negative' : 'positive'}">${pct(value)}</strong><p>${quarter.note}</p></article>`; }).join('');
+  document.querySelector('#movers').innerHTML=movers.map(row => `<div class="mover"><span>${row.name}</span><div class="track ${row.value < 0 ? 'negative' : ''}"><i style="width:${Math.abs(row.value)/15200*100}%"></i></div><strong class="${row.value < 0 ? 'negative' : 'positive'}">${money(row.value)}</strong></div>`).join('');
+  document.querySelector('#turnover').innerHTML=turnover.map((value,index) => `<div class="turn-month" aria-label="${names[index]} turnover ${value},000 PLN"><div class="turn-bar"><i style="height:${value/23*100}%"></i></div><span>${names[index]}</span><strong>${value}k</strong></div>`).join('');
+  document.querySelector('#total-turnover').textContent=`${(turnover.reduce((sum,value) => sum+value,0)*1000).toLocaleString('en-GB')} PLN`;
+  document.querySelector('#busy-month').textContent=names[turnover.indexOf(Math.max(...turnover))];
+  const marketPosition = value => Math.max(0,Math.min(100,(value+10)/28*100));
+  document.querySelector('#markets').innerHTML=markets.map(row => `<div class="market-row"><div><strong>${row.name}</strong><small>${row.currency} · ${row.date}</small></div><div class="market-axis" aria-label="Portfolio ${pct(9)}, ${row.name} ${pct(row.value)}"><i class="marker" style="left:${marketPosition(row.value)}%"></i><i class="marker portfolio" style="left:${marketPosition(9)}%"></i></div><div class="market-result"><strong>${pct(row.value)}</strong><span>${pp(9-row.value)} vs market</span></div></div>`).join('');
+  document.querySelector('#years').innerHTML=years.map(row => { const width=Math.abs(row.value)/24*50; return `<div class="history-row"><strong>${row.year}</strong><div class="history-track" aria-hidden="true"><i class="${row.value < 0 ? 'negative' : ''}" style="left:${row.value < 0 ? 50-width : 50}%;width:${width}%"></i></div><strong class="${row.value < 0 ? 'negative' : 'positive'}">${pct(row.value)}</strong><small>${pct(row.drawdown)}</small></div>`; }).join('');
+  const deepest = Math.min(...drawdowns); const ending = drawdowns.at(-1);
+  document.querySelector('#max-dd').textContent=pct(deepest); document.querySelector('#end-dd').textContent=pct(ending); document.querySelector('#deepest').textContent=pct(deepest); document.querySelector('#ending').textContent=pct(ending);
+  function drawPoster() {
+    const canvas=document.querySelector('#poster'),ctx=canvas.getContext('2d'); ctx.fillStyle='#151b26'; ctx.fillRect(0,0,1080,1350); ctx.fillStyle='#d0f5b0'; ctx.fillRect(0,0,1080,780); ctx.fillStyle='#1c2c22'; ctx.textBaseline='top';
+    ctx.font='500 38px Aptos, sans-serif'; ctx.fillText('roastfolio',72,72); ctx.font='700 22px Aptos, sans-serif'; ctx.fillText('YEARLY EDITION · YTD',730,80);
+    ctx.font='700 66px Aptos, sans-serif'; ctx.fillText('2026.',72,190); ctx.font='700 84px Aptos, sans-serif'; ctx.fillText('Wrapped.',72,280);
+    ctx.font='700 158px Aptos, sans-serif'; ctx.fillText('+9.00%',64,430); ctx.font='600 23px Aptos, sans-serif'; ctx.fillText('TIME-WEIGHTED RETURN',76,602);
+    ctx.font='600 42px Aptos, sans-serif'; ctx.fillText(privacy.checked ? 'Amounts kept private.' : 'Market gain: +18,000 PLN',76,650);
+    ctx.font='500 22px Aptos, sans-serif'; ctx.fillText('Through 22 Dec 2026 · illustrative sample',76,725);
+    ctx.fillStyle='#e9eee8'; ctx.font='700 28px Aptos, sans-serif'; ctx.fillText('DRAWDOWN DETAIL',76,850);
+    ctx.fillStyle='#aab7c5'; ctx.font='500 26px Aptos, sans-serif'; ctx.fillText('From running unit-price high',76,894);
+    ctx.strokeStyle='#f1b6a7'; ctx.lineWidth=7; ctx.beginPath(); drawdowns.forEach((value,index) => { const x=76+index*77,y=970+(-value/18)*190; index ? ctx.lineTo(x,y) : ctx.moveTo(x,y); }); ctx.stroke();
+    ctx.fillStyle='#e9eee8'; ctx.font='600 26px Aptos, sans-serif'; ctx.fillText(`Deepest ${pct(deepest)} · 5 performance highs`,76,1245);
+  }
+  document.querySelector('#theme').addEventListener('click',event => { const root=document.documentElement; root.dataset.theme=root.dataset.theme==='dark' ? 'light' : 'dark'; event.currentTarget.setAttribute('aria-label',`Switch to ${root.dataset.theme==='dark' ? 'light' : 'dark'} theme`); plot(document.querySelector('#journey')); plot(document.querySelector('#drawdown'),true); });
+  document.querySelectorAll('.open-share').forEach(button => button.addEventListener('click',() => { invokingButton=button; privacy.checked=true; document.querySelector('#share-status').textContent=''; drawPoster(); dialog.showModal(); }));
+  privacy.addEventListener('change',drawPoster);
+  document.querySelector('#close').addEventListener('click',() => dialog.close());
+  dialog.addEventListener('close',() => invokingButton?.focus());
+  function blob() { return new Promise(resolve => document.querySelector('#poster').toBlob(resolve,'image/png')); }
+  document.querySelector('#download').addEventListener('click',async () => { const image=await blob(); if (!image) return; const url=URL.createObjectURL(image),link=document.createElement('a'); link.href=url; link.download='roastfolio-2026-example.png'; link.click(); setTimeout(() => URL.revokeObjectURL(url),1000); });
+  document.querySelector('#share-image').addEventListener('click',async () => { const image=await blob(); if (!image) return; const file=new File([image],'roastfolio-2026-example.png',{type:'image/png'}); if (navigator.canShare?.({files:[file]})) { try { await navigator.share({files:[file],title:'Yearly recap'}); } catch (error) { if (error.name !== 'AbortError') document.querySelector('#share-status').textContent='Sharing unavailable. Download the PNG instead.'; } } else document.querySelector('#share-status').textContent='Sharing unavailable. Download the PNG instead.'; });
+  window.addEventListener('resize',() => { plot(document.querySelector('#journey')); plot(document.querySelector('#drawdown'),true); });
+  select(selected); plot(document.querySelector('#drawdown'),true);
+})();
+</script>
+</body>
+</html>

@@ -1,8 +1,8 @@
 # Roastfolio Release Numbering & Versioning Policy
 
 **Owner:** TOMINEX  
-**Current Release:** `15.21.0`
-*Target Release Numbering Standard — v15.21.0*
+**Current Release:** `16.6.0`
+*Target Release Numbering Standard — v16.6.0*
 
 ---
 
@@ -52,7 +52,23 @@ A Service release increment indicates **defect corrections, stability fixes, or 
 
 ## 3. Active Release State
 
-* **Current Active Release:** `15.21.0`
+* **Current Active Release:** `16.6.0`
+  * **Minor 6:** The yearly letter opens with big numbers and a headline based on the result and the benchmark. Markets are labelled by region and listed from Poland to the world. Large opening positions that became small show "Under 5%", and cash always shows its share.
+* **Previous Active Release:** `16.5.0`
+  * **Minor 5:** Removed the nominal BUY/SELL split from total annual turnover. The Then and Now table shows holdings above 10% at the start or at least 5% at year end; fully sold opening positions show their sale date. Yearly wrap schema version 4 stores those dates.
+* **Previous Active Release:** `16.4.0`
+  * **Minor 4:** Added a monthly trading calendar to the yearly letter, a date and a number for both the highest value and the deepest drop, and a unique message reference intended to stop Gmail from grouping letters and collapsing repeated sections.
+* **Previous Active Release:** `16.3.1`
+  * **Service 1:** The yearly letter chart marks every new all-time high instead of one per run of consecutive days. Merged the money and journey sections and removed the column chart.
+* **Previous Active Release:** `16.3.0`
+  * **Minor 3:** Added the yearly letter email with a daily return chart, sent automatically on 1 January or on demand, using the monthly recipients and amount-hiding setting. Recap emails now go out as one message per recipient. Fixed double counting of a deposit dated on the first recorded value in yearly results.
+* **Previous Active Release:** `16.2.0`
+  * **Minor 2:** Refined Yearly Audit with a readable portfolio and benchmark journey, daily inspection, the five largest absolute holding contributions and a scrollable list of other holdings. Added a local yearly commentary review dataset generated from existing rules.
+* **Previous Active Release:** `16.1.0`
+  * **Minor 1:** Updated Yearly Audit with daily return and performance-high charts, interactive drawdown lakes and monthly trading activity, market comparisons and a monthly-style private share preview.
+* **Previous Active Release:** `16.0.0`
+  * **Major 16:** Added the Yearly Audit to History / Summaries with annual unit-price TWR, dated monthly and quarterly returns, deterministic factual commentary, contribution and drawdown analysis, benchmark context, prior-year comparisons, and a local privacy-first poster.
+* **Previous Active Release:** `15.21.0`
   * **Minor 21:** Added first/last page controls and visible pagination arrows in Statistics and Transactions. Reduced CloudWatch costs using standard structured logs by default, stack-scoped retention and a production API 5xx alarm; detailed EMF remains opt-in.
 * **Previous Active Release:** `15.20.1`
   * **Service 1:** Restored markers for each new all-time high on the History value chart, with a legend and tooltip identifying new records.

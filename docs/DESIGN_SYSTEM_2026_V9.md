@@ -790,6 +790,9 @@ Check syntax: `dom: <css selector>` (at least one match in the mockup), `count: 
 | D-057 | active | Owner approved the Retirement redesign on 2026-12-04 under D-008. Implement the responsive presentation in `src/index.html` and `src/styles/retirement.css`, preserving the existing simulation, saved plans, validations, API behavior and financial calculations. Keep portfolio return, benchmark spread, baselines and units explicit. | `@retirement dom: [data-field="retirement-screen-heading"]` |
 | D-058 | active | Owner approved the Achievements redesign on 2026-12-04 under D-008. Implement the responsive shared shell in `src/achievements.html` and `src/styles/achievements.css`; preserve the existing XP engine, streaks, milestones, filters, monthly recap and badge detail behavior. | `@achievements dom: [data-field="achievements-heading"]` |
 | D-059 | active | Owner approved the Sign In redesign on 2026-12-14 under D-008. The public auth screen uses Roastfolio's original logo, a centered espresso illustration whose candles draw sequentially before analysis lines, responsive layout and both themes. Preserve Cognito sign-in, signup, verification and reset flows; the illustration must not block or replace auth actions. | `@sign-in dom: [data-field="signin-candlestick-canvas"]` |
+| D-060 | active | Owner approved the Yearly Audit concept under D-008. History / Summaries offers monthly and annual stories from dated portfolio history. Annual return uses unit-price TWR; monthly gaps remain unavailable, benchmark spread is in percentage points, turnover is trading volume, and external flows are not return. Curated commentary is deterministic and cannot invent market causes. The private poster is generated locally and excludes identity, holdings and PLN amounts. | `@yearly dom: [data-field="yearly-return"]` |
+| D-061 | active | Owner approved the Yearly Audit revision: dated daily portfolio and benchmark points, an entire-month selection with monthly TWR, interactive observed drawdown lakes with peak, recovery, duration and depth, monthly BUY/SELL activity, and market comparisons explaining 0%, portfolio and benchmark markers. Missing portfolio observations split chart segments; the benchmark joins quotes up to four calendar days apart without inventing point values. Open and incomplete lakes remain labelled. The recap poster follows the monthly share dialog, defaults to hiding PLN amounts and permits explicit opt-in; identity and holdings remain excluded. Annual email was later approved as a letter in the monthly recap email style, with the same recipients, notification switch and amount-hiding setting. | `@yearly dom: [data-field="yearly-drawdown"]` |
+| D-062 | active | The annual email's Then and Now table shows individual holdings above 10% at the start or at least 5% at year end. Smaller year-end holdings are grouped only in the allocation bar. A position fully sold during the year shows the latest SELL date in the closing column. The trading summary reports total turnover and omits a BUY/SELL nominal split. | `@yearly dom: [data-field="yearly-trading-activity"]` |
 
 ## 10. Consistency Contract
 
@@ -1346,3 +1349,22 @@ Approved mockup: `design/mockups/sign-in.html` (2026-12-14, D-008, active D-059)
 | `signin-signup` | Existing create-account navigation |
 | `signin-theme-control` | Theme toggle honoring the saved app preference |
 | `signin-footer` | Financial disclaimer, TOMINEX attribution and release links |
+
+## Appendix L. Screen Registry: Yearly
+
+Approved mockup: `design/mockups/yearly.html` (D-008, active D-060), with approved revision in `design/previews/yearly-review-v2.html` and the additional interactions specified in D-061. Implemented in the History / Summaries view using the authenticated yearly-wrap API. Annual TWR comes from portfolio unit prices; missing monthly/quarterly observations remain unavailable. Benchmark comparisons use native currencies and actual quote dates; the selected benchmark spread is expressed in percentage points. Contributions reconcile nominal change and do not represent holding returns. BUY + SELL turnover is volume, and cash flows remain separate from return. Partial years disclose the as-of date and compare prior periods through like-for-like dates. Commentary uses deterministic factual templates. The locally rendered poster hides PLN amounts by default; identity and holdings are never included.
+
+| Field | Shows / existing source mapping |
+| :--- | :--- |
+| `yearly-return` | Annual time-weighted return and observed date boundary |
+| `yearly-nominal-change` | Nominal PLN change, separate from TWR |
+| `yearly-cash-flows` | Net external deposits and withdrawals |
+| `yearly-monthly-returns` | Calendar-month TWR values, retaining null gaps |
+| `yearly-quarterly-story` | Quarterly TWR and deterministic scenario commentary |
+| `yearly-contributions` | Holding-level PLN contributions plus cash/unattributed residual |
+| `yearly-drawdown` | Dated drawdown from running unit-price high and year-end state |
+| `yearly-ath-events` | Count and dates of observed performance highs |
+| `yearly-trading-activity` | BUY/SELL counts, settled totals and turnover volume |
+| `yearly-market-context` | Portfolio TWR, benchmark returns, spread, currencies and quote dates |
+| `yearly-prior-years` | Prior-period TWR and drawdown through like-for-like dates |
+| `yearly-private-poster` | Local percentage-only PNG; excludes identity, holdings and amounts |

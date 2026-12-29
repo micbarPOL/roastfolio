@@ -14,7 +14,9 @@ import os
 import re
 from datetime import datetime, date, timedelta
 from decimal import Decimal
+from email.message import EmailMessage
 from typing import Any
+from uuid import uuid4
 
 import boto3
 from botocore.exceptions import ClientError
@@ -1281,6 +1283,69 @@ def _render_allocation(
 
 
 # ---------------------------------------------------------------------------
+# Shared document shell
+# ---------------------------------------------------------------------------
+
+def render_email_document(subject: str, period_label: str, rows_html: str, app_url: str) -> str:
+    """Wrap chapter rows in the dark Gmail-safe shell shared by recap emails."""
+    return (
+        '<!DOCTYPE html>\n<html lang="en">\n<head>\n'
+        '  <meta charset="utf-8">\n'
+        '  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n'
+        '  <meta name="color-scheme" content="light dark">\n'
+        '  <meta name="supported-color-schemes" content="light dark">\n'
+        f'  <title>{subject}</title>\n'
+        '  <style>\n'
+        '    :root { color-scheme: light dark; supported-color-schemes: light dark; }\n'
+        '    body, .email-bg { background-color: #050813 !important; }\n'
+        '    .email-container { background-color: #07091A !important; }\n'
+        '    @media only screen and (max-width: 600px) {\n'
+        '      .email-container { width: 100% !important; border-radius: 0 !important; }\n'
+        '      .hero-number { font-size: 52px !important; }\n'
+        '    }\n'
+        '  </style>\n'
+        '</head>\n'
+        '<body class="email-bg" bgcolor="#050813" style="margin:0;padding:0;background-color:#050813;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;color:#f1f5f9;-webkit-font-smoothing:antialiased;">\n'
+        '  <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#050813" style="background-color:#050813;width:100%;"><tr><td bgcolor="#050813" style="padding:20px 12px;background-color:#050813;" align="center">\n'
+        '  <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" class="email-container" bgcolor="#07091A"'
+        ' style="max-width:600px;margin:0 auto;background-color:#07091A;border-radius:16px;border:1px solid #1a2540;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,0.6);">\n\n'
+        # HEADER
+        '    <!-- HEADER -->\n'
+        '    <tr>\n      <td bgcolor="#07091A" style="padding:18px 32px;border-bottom:1px solid #1a2540;background-color:#07091A;">\n'
+        '        <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0"><tr>\n'
+        '          <td style="vertical-align:middle;">\n'
+        '            <table role="presentation" border="0" cellpadding="0" cellspacing="0"><tr>\n'
+        '              <td style="vertical-align:middle;padding-right:12px;">\n'
+        f'                <img src="{app_url}/data/logos/icon-192.png" width="34" height="34" alt="roastfolio logo" style="display:block;width:34px;height:34px;border-radius:9px;border:1px solid rgba(0,242,254,0.3);box-shadow:0 2px 8px rgba(0,242,254,0.15);" border="0" />\n'
+        '              </td>\n'
+        '              <td style="vertical-align:middle;">\n'
+        '                <span style="font-size:18px;font-weight:800;letter-spacing:-0.5px;color:#ffffff;line-height:34px;">roastfolio</span>\n'
+        '              </td>\n'
+        '            </tr></table>\n'
+        '          </td>\n'
+        f'          <td align="right" style="vertical-align:middle;"><span style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#64748b;">{period_label}</span></td>\n'
+        '        </tr></table>\n      </td>\n    </tr>\n\n'
+        + rows_html
+        # CTA
+        + '\n    <!-- CTA -->\n'
+        '    <tr><td bgcolor="#07091A" style="padding:0;background-color:#07091A;"><div style="height:1px;background-color:#1a2540;"></div></td></tr>\n'
+        '    <tr>\n      <td bgcolor="#07091A" align="center" style="padding:40px 32px 44px;background-color:#07091A;">\n'
+        '        <div style="font-size:13px;color:#64748b;margin-bottom:20px;">Ready to go deeper?</div>\n'
+        f'        <a href="{app_url}" target="_blank"'
+        ' style="display:inline-block;background-color:#3b82f6;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;padding:14px 36px;border-radius:100px;letter-spacing:0.3px;">'
+        'Open Full Audit &rarr;</a>\n'
+        '      </td>\n    </tr>\n\n'
+        # FOOTER
+        '    <!-- FOOTER -->\n'
+        '    <tr>\n      <td bgcolor="#050813" style="padding:20px 32px;background-color:#050813;border-top:1px solid #1a2540;text-align:center;">\n'
+        '        <p style="margin:0 0 4px;font-size:11px;color:#475569;">You received this because email notifications are enabled for your Roastfolio account.</p>\n'
+        '        <p style="margin:0;font-size:10px;color:#334155;">Powered by TOMINEX &bull; Roastfolio Investment History &bull; Not investment advice.</p>\n'
+        '      </td>\n    </tr>\n\n'
+        '  </table>\n  </td></tr></table>\n</body>\n</html>'
+    )
+
+
+# ---------------------------------------------------------------------------
 # Main render function
 # ---------------------------------------------------------------------------
 
@@ -1526,44 +1591,7 @@ def render_monthly_recap_email(
 
     sep = _chapter_separator()
 
-    html_body = (
-        '<!DOCTYPE html>\n<html lang="en">\n<head>\n'
-        '  <meta charset="utf-8">\n'
-        '  <meta name="viewport" content="width=device-width, initial-scale=1.0">\n'
-        '  <meta name="color-scheme" content="light dark">\n'
-        '  <meta name="supported-color-schemes" content="light dark">\n'
-        f'  <title>{subject}</title>\n'
-        '  <style>\n'
-        '    :root { color-scheme: light dark; supported-color-schemes: light dark; }\n'
-        '    body, .email-bg { background-color: #050813 !important; }\n'
-        '    .email-container { background-color: #07091A !important; }\n'
-        '    @media only screen and (max-width: 600px) {\n'
-        '      .email-container { width: 100% !important; border-radius: 0 !important; }\n'
-        '      .hero-number { font-size: 52px !important; }\n'
-        '    }\n'
-        '  </style>\n'
-        '</head>\n'
-        '<body class="email-bg" bgcolor="#050813" style="margin:0;padding:0;background-color:#050813;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Helvetica,Arial,sans-serif;color:#f1f5f9;-webkit-font-smoothing:antialiased;">\n'
-        '  <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" bgcolor="#050813" style="background-color:#050813;width:100%;"><tr><td bgcolor="#050813" style="padding:20px 12px;background-color:#050813;" align="center">\n'
-        '  <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0" class="email-container" bgcolor="#07091A"'
-        ' style="max-width:600px;margin:0 auto;background-color:#07091A;border-radius:16px;border:1px solid #1a2540;overflow:hidden;box-shadow:0 20px 40px rgba(0,0,0,0.6);">\n\n'
-        # HEADER
-        '    <!-- HEADER -->\n'
-        '    <tr>\n      <td bgcolor="#07091A" style="padding:18px 32px;border-bottom:1px solid #1a2540;background-color:#07091A;">\n'
-        '        <table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0"><tr>\n'
-        '          <td style="vertical-align:middle;">\n'
-        '            <table role="presentation" border="0" cellpadding="0" cellspacing="0"><tr>\n'
-        f'              <td style="vertical-align:middle;padding-right:12px;">\n'
-        f'                <img src="{app_url}/data/logos/icon-192.png" width="34" height="34" alt="roastfolio logo" style="display:block;width:34px;height:34px;border-radius:9px;border:1px solid rgba(0,242,254,0.3);box-shadow:0 2px 8px rgba(0,242,254,0.15);" border="0" />\n'
-        '              </td>\n'
-        '              <td style="vertical-align:middle;">\n'
-        '                <span style="font-size:18px;font-weight:800;letter-spacing:-0.5px;color:#ffffff;line-height:34px;">roastfolio</span>\n'
-        '              </td>\n'
-        '            </tr></table>\n'
-        '          </td>\n'
-        f'          <td align="right" style="vertical-align:middle;"><span style="font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#64748b;">{period_title.upper()}</span></td>\n'
-        '        </tr></table>\n      </td>\n    </tr>\n\n'
-        # HERO
+    rows_html = (
         '    <!-- CHAPTER 1: HERO -->\n'
         '    <tr>\n'
         '      <td bgcolor="#07091A" style="padding:52px 32px 44px;text-align:center;background-color:#07091A;background:radial-gradient(ellipse at 50% 0%,#0d1d35 0%,#07091A 70%);">\n'
@@ -1582,30 +1610,19 @@ def render_monthly_recap_email(
         + sep + market_context_html
         + (sep + trading_html if trading_html else "")
         + (sep + allocation_html if allocation_html else "")
-        # CTA
-        + '\n    <!-- CTA -->\n'
-        '    <tr><td bgcolor="#07091A" style="padding:0;background-color:#07091A;"><div style="height:1px;background-color:#1a2540;"></div></td></tr>\n'
-        '    <tr>\n      <td bgcolor="#07091A" align="center" style="padding:40px 32px 44px;background-color:#07091A;">\n'
-        '        <div style="font-size:13px;color:#64748b;margin-bottom:20px;">Ready to go deeper?</div>\n'
-        f'        <a href="{app_url}" target="_blank"'
-        ' style="display:inline-block;background-color:#3b82f6;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;padding:14px 36px;border-radius:100px;letter-spacing:0.3px;">'
-        'Open Full Audit &rarr;</a>\n'
-        '      </td>\n    </tr>\n\n'
-        # FOOTER
-        '    <!-- FOOTER -->\n'
-        '    <tr>\n      <td bgcolor="#050813" style="padding:20px 32px;background-color:#050813;border-top:1px solid #1a2540;text-align:center;">\n'
-        '        <p style="margin:0 0 4px;font-size:11px;color:#475569;">You received this because email notifications are enabled for your Roastfolio account.</p>\n'
-        '        <p style="margin:0;font-size:10px;color:#334155;">Powered by TOMINEX &bull; Roastfolio Investment History &bull; Not investment advice.</p>\n'
-        '      </td>\n    </tr>\n\n'
-        '  </table>\n  </td></tr></table>\n</body>\n</html>'
     )
 
-    return subject, text_body, html_body
+    return subject, text_body, render_email_document(subject, period_title.upper(), rows_html, app_url)
 
 
 # ---------------------------------------------------------------------------
 # Send helpers
 # ---------------------------------------------------------------------------
+
+def notifications_enabled(user_profile: dict) -> bool:
+    settings = (user_profile.get("settings") or {}) if isinstance(user_profile, dict) else {}
+    return bool(settings.get("emailNotifications") or settings.get("notifications"))
+
 
 def send_monthly_recap_email(
     user_profile: dict,
@@ -1620,22 +1637,58 @@ def send_monthly_recap_email(
     """
     if recipients is None:
         recipients = get_recipient_emails(user_profile)
+    return deliver_email(
+        render_monthly_recap_email(user_profile, wrap_document, hide_cash=hide_cash), recipients, ses_client
+    )
 
+
+def deliver_email(content: tuple[str, str, str], recipients: list[str], ses_client: Any = None,
+                  images: dict[str, bytes] | None = None) -> dict:
+    """Send one message per recipient, so nobody sees another subscriber's address."""
     if not recipients:
         logger.warning("No recipient emails available")
         return {"success": False, "error": "No recipient emails found"}
 
+    client = ses_client or boto3.client("ses", region_name=os.environ.get("AWS_REGION", "eu-central-1"))
+    results = [_send_to_recipient(client, content, recipient, images) for recipient in recipients]
+    delivered = [result for result in results if result["success"]]
+    if not delivered:
+        return {**results[0], "recipients": recipients}
+    return {
+        "success": True,
+        "message_id": delivered[0]["message_id"],
+        "recipients": [address for result in delivered for address in result["recipients"]],
+        "failed_recipients": [address for result in results if not result["success"] for address in result["recipients"]],
+    }
+
+
+def _message_with_images(content: tuple[str, str, str], sender: str, recipient: str, images: dict[str, bytes]) -> bytes:
+    subject, text_body, html_body = content
+    message = EmailMessage()
+    message["Subject"], message["From"], message["To"] = subject, sender, recipient
+    # Gmail threads same-subject letters and collapses repeated parts; a unique reference keeps them apart.
+    message["X-Entity-Ref-ID"] = uuid4().hex
+    message.set_content(text_body)
+    message.add_alternative(html_body, subtype="html")
+    html_part = message.get_payload()[1]
+    for content_id, png in images.items():
+        html_part.add_related(png, "image", "png", cid=f"<{content_id}>", filename=f"{content_id}.png", disposition="inline")
+    return message.as_bytes()
+
+
+def _send_to_recipient(client: Any, content: tuple[str, str, str], recipient: str,
+                       images: dict[str, bytes] | None = None) -> dict:
+    subject, text_body, html_body = content
+    recipients = [recipient]
     from_email = os.environ.get("NOTIFICATION_FROM_EMAIL", DEFAULT_FROM_EMAIL)
     if "<" not in from_email:
         from_email = f"Roastfolio <{from_email}>"
-    subject, text_body, html_body = render_monthly_recap_email(
-        user_profile, wrap_document, hide_cash=hide_cash
-    )
-
-    client = ses_client or boto3.client("ses", region_name=os.environ.get("AWS_REGION", "eu-central-1"))
 
     try:
-        response = client.send_email(
+        response = client.send_raw_email(
+            Source=from_email, Destinations=recipients,
+            RawMessage={"Data": _message_with_images(content, from_email, recipient, images)},
+        ) if images else client.send_email(
             Source=from_email,
             Destination={"ToAddresses": recipients},
             Message={
@@ -1647,11 +1700,7 @@ def send_monthly_recap_email(
             },
         )
         message_id = response.get("MessageId")
-        logger.info(
-            "Recap email sent to %s recipients (MessageId: %s)",
-            len(recipients),
-            message_id,
-        )
+        logger.info("Recap email sent (MessageId: %s)", message_id)
         return {"success": True, "message_id": message_id, "recipients": recipients}
     except ClientError as err:
         logger.error("SES ClientError sending recap email: %s", err.response.get("Error", {}).get("Code", "unknown"))
@@ -1691,10 +1740,7 @@ def send_monthly_recap_email_if_enabled(
     Check if the user has email notifications turned on in settings.
     If enabled, send the monthly recap; otherwise return early.
     """
-    settings = (user_profile.get("settings") or {}) if isinstance(user_profile, dict) else {}
-    enabled = bool(settings.get("emailNotifications") or settings.get("notifications"))
-
-    if not enabled:
+    if not notifications_enabled(user_profile):
         logger.info("Skipping automated recap email (notifications disabled)")
         return {"success": False, "skipped": True, "reason": "Notifications disabled"}
 
