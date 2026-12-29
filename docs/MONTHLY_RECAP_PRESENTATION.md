@@ -55,8 +55,8 @@ contributions appear first, with remaining holdings in a scrollable disclosure; 
 residual is displayed separately. This is not a percentage-return ranking.
 `trading_activity` reports BUY + SELL volume separately from investment return;
 its `monthly` array contains period, transaction count and turnover through the cutoff.
-The yearly email's then-and-now table lists holdings above 10% at the opening boundary
-or at least 5% at the closing boundary. Smaller closing positions are omitted from the
+The yearly email's then-and-now table lists holdings of at least 5% at the opening
+or the closing boundary. Smaller positions are omitted from the
 table and grouped in the allocation bar. Opening holdings fully sold during the year
 carry their latest in-year SELL date into the closing column.
 `journey` and `market_context` retain native benchmark currencies and actual quote

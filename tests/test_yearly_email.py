@@ -142,37 +142,39 @@ def test_trade_calendar_shows_every_month_and_marks_the_biggest():
 
 def test_only_three_biggest_wallets_are_listed():
     wallets = [{"name": name, "twr_pct": 1, "end_value_pln": value} for name, value in
-               (("Small", 40), ("First", 500), ("Tiny", 60), ("Second", 300), ("Third", 100))]
+               (("Fourth", 40), ("First", 500), ("Tiny", 60), ("Second", 300), ("Third", 100))]
     _, text, markup = yearly_email.render_yearly_letter(PROFILE, letter_document(wallet_performance=wallets))
     assert "Your 3 biggest wallets hold 90% of your total value. The other 2 wallets hold the rest." in text
-    assert "First" in markup and "Third" in markup and "Small" not in markup and "Tiny" not in markup
+    assert "First" in markup and "Third" in markup and "Fourth" not in markup and "Tiny" not in markup
 
 
 def test_then_and_now_uses_allocation_thresholds_and_sale_dates():
     start = [
         {"ticker": "A", "name": "StartBig", "value_pln": 110},
         {"ticker": "SOLD", "name": "Sold", "value_pln": 120, "sold_date": "2026-06-12"},
-        {"ticker": "B", "name": "ExactlyTen", "value_pln": 100},
-        {"ticker": "EXACT10", "name": "ExactlyTenNoEnd", "value_pln": 100},
-        *[{"ticker": f"S{i}", "name": f"Small{i}", "value_pln": 57} for i in range(10)],
+        {"ticker": "B", "name": "StartFive", "value_pln": 50},
+        {"ticker": "TINY", "name": "Tiny", "value_pln": 49},
+        *[{"ticker": f"S{i}", "name": f"Small{i}", "value_pln": 33.55} for i in range(20)],
     ]
     end = [
         {"ticker": "A", "name": "StartBig", "value_pln": 40},
-        {"ticker": "B", "name": "ExactlyTen", "value_pln": 50},
+        {"ticker": "B", "name": "StartFive", "value_pln": 40},
         {"ticker": "TINY", "name": "Tiny", "value_pln": 49},
-        {"ticker": "BIG", "name": "EndBig", "value_pln": 861},
+        {"ticker": "FIVE", "name": "EndFive", "value_pln": 50},
+        {"ticker": "BIG", "name": "EndBig", "value_pln": 821},
     ]
     rows, shown = yearly_email._allocation_rows({"start_allocation": start, "end_allocation": end})
-    assert {row["name"] for row in shown} == {"StartBig", "SOLD", "ExactlyTen", "EndBig"}
+    assert {row["name"] for row in shown} == {"StartBig", "SOLD", "StartFive", "EndFive", "EndBig"}
     assert rows[-1]["name"] == "Other holdings"
-    assert all(row["name"] != "Tiny" for row in shown)
     chapter, text = yearly_email._allocation_chapter(
         letter_document(start_allocation=start, end_allocation=end), hide_cash=False
     )
-    assert "The table shows holdings over 10% at the start or at least 5%" in chapter
+    assert "The table shows holdings that were at least 5% at the start or on 31 December." in chapter
     assert "Sold on 12 June" in chapter and "SOLD: 12.0% -> Sold on 12 June" in text
     assert "StartBig: 11.0% -> under 5%" in text and "Under 5%" in chapter and "4.0%</td>" not in chapter
-    assert "ExactlyTen" in chapter and "Tiny" not in chapter and "Small0" not in chapter
+    assert "StartFive: 5.0% -> under 5%" in text and "Tiny" not in chapter and "Small0" not in chapter
+    without_start = yearly_email._allocation_chapter(letter_document(start_allocation=[], end_allocation=end), hide_cash=False)[1]
+    assert "that were at least 5% on 31 December." in without_start
 
 
 def test_small_cash_share_stays_visible():
