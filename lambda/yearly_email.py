@@ -18,12 +18,10 @@ CARD = "#0b1024"
 LINE = "#1a2540"
 GREEN = "#4ade80"
 RED = "#f87171"
-BLUE = "#38bdf8"
 PURPLE = "#a78bfa"
 GOLD = "#fbbf24"
 MUTED = "#94a3b8"
 TABLE = '<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0"'
-CHART_HEIGHT = 140
 CHART_ID = "journey"
 TOP_HOLDINGS = 10
 TOP_WALLETS = 3
@@ -84,53 +82,6 @@ def _bar_cell(color: str, height: int) -> str:
     )
 
 
-def _columns(points: list[dict]) -> str:
-    """Stacked month columns built from table cells, so no chart data leaves the email."""
-    scale = CHART_HEIGHT / max([max(p["total"], p["base"]) for p in points if p["total"] is not None] + [1])
-    cells, labels = [], []
-    for point in points:
-        total = point["total"]
-        if total is None:
-            bars, label = "", "&ndash;"
-        else:
-            shared = max(0.0, min(total, point["base"]))
-            difference = total - point["base"]
-            change_height = round((max(total, point["base"]) - shared) * scale)
-            bars = (_bar_cell(GREEN if difference > 0 else RED, change_height) if change_height else "") + (
-                _bar_cell(BLUE, round(shared * scale)) if round(shared * scale) else ""
-            )
-            bars = f"{TABLE}>{bars}</table>"
-            label = point["label"]
-        cells.append(
-            f'<td valign="bottom" align="center" bgcolor="{BG}" style="padding:0 2px;background-color:{BG};">'
-            f'<div style="font-size:9px;line-height:16px;color:{MUTED};white-space:nowrap;">{label}</div>{bars}</td>'
-        )
-        labels.append(f'<td align="center" style="padding-top:6px;font-size:9px;color:#64748b;">{point["name"]}</td>')
-    return f'{TABLE} style="table-layout:fixed;"><tr>{"".join(cells)}</tr><tr>{"".join(labels)}</tr></table>'
-
-
-def _chart_unit(highest: float) -> tuple[float, int, str]:
-    """Return divisor, decimals and unit name shared by all chart labels."""
-    if highest >= 1_000_000:
-        return 1_000_000, 2, "million PLN"
-    if highest >= 1_000:
-        return 1_000, 0 if highest >= 100_000 else 1, "thousand PLN"
-    return 1, 0, "PLN"
-
-
-def _money_points(document: dict) -> tuple[list[dict], str]:
-    base = _number(document.get("start_value_pln")) or 0.0
-    points = [{"name": "Start", "total": base, "base": base}]
-    for row in document.get("monthly_returns") or []:
-        base += _number(row.get("net_cash_flow_pln")) or 0.0
-        name = date(2000, int(row["month"]), 1).strftime("%b")
-        points.append({"name": name, "total": _number(row.get("end_value_pln")), "base": base})
-    divisor, decimals, unit = _chart_unit(max(point["total"] or 0 for point in points))
-    for point in points:
-        point["label"] = "" if point["total"] is None else f"{point['total'] / divisor:.{decimals}f}"
-    return points, unit
-
-
 def _journey_data(document: dict) -> dict | None:
     """Collect dated returns, highs and monthly returns; None when there is no portfolio line."""
     year, journey = int(document["year"]), document.get("journey") or {}
@@ -164,28 +115,35 @@ def render_journey_png(document: dict) -> bytes | None:
         return None
 
 
-def _journey_chapter(document: dict, chart_src: str) -> tuple[str, str]:
+def _journey_chapter(document: dict, hide_cash: bool, chart_src: str) -> tuple[str, str]:
     data = _journey_data(document)
-    if not data:
-        return "", ""
-    best_day, best_value = data["best"]
-    count = len(data["highs"])
-    if count:
-        narrative = f"Your return set a new all-time high on {count} day{'s' if count != 1 else ''}. The highest was on {_day(best_day)}, at {_fmt_pct(best_value)}."
-    else:
-        narrative = f"No new all-time high this year. Your best point was {_day(best_day)}, at {_fmt_pct(best_value)}."
     journey = document.get("journey") or {}
     benchmark_name = str(journey.get("benchmark_name") or journey.get("benchmark_id") or "Benchmark")
     benchmark_return = _number(journey.get("benchmark_return_pct"))
+    own_return = _fmt_pct(document.get("overall_twr_pct"))
+    narrative = f"Your portfolio returned {own_return}."
+    if benchmark_return is not None:
+        narrative += f" {benchmark_name} returned {_fmt_pct(benchmark_return)}."
+    paragraphs = [] if hide_cash else _money_story(document)
+    header = _chapter_header("THE JOURNEY", "Your year, day by day.", html.escape(narrative))
+    if not data:
+        return _chapter(header + "".join(map(_paragraph, paragraphs))), "\n".join([narrative, *map(_plain, paragraphs)])
+
+    best_day, best_value = data["best"]
+    count = len(data["highs"])
+    if count:
+        paragraphs.append(f"Your return set a new all-time high on {_bold(str(count))} day{'s' if count != 1 else ''}. The highest was on {_bold(_day(best_day))}, at {_bold(_fmt_pct(best_value))}.")
+    else:
+        paragraphs.append(f"There was no new all-time high this year. Your best point was {_bold(_day(best_day))}, at {_bold(_fmt_pct(best_value))}.")
     months = ", ".join(f"{date(2000, i, 1):%b} {_fmt_pct(value)}" for i, value in enumerate(data["monthly"], 1))
-    lines = [narrative, f"You {_fmt_pct(document.get('overall_twr_pct'))}, {benchmark_name} {_fmt_pct(benchmark_return)}", f"Monthly returns: {months}"]
-    header = _chapter_header("THE JOURNEY", "Your year, day by day.", narrative)
+    text = "\n".join([narrative, *map(_plain, paragraphs), f"Monthly returns: {months}"])
+    header += "".join(map(_paragraph, paragraphs))
     if not chart_src:
-        return _chapter(header + _paragraph(f"Monthly returns: {months}.")), "\n".join(lines)
-    alt = html.escape(f"Line chart of your return and {benchmark_name}. {narrative}")
+        return _chapter(header + _paragraph(f"Monthly returns: {months}.")), text
+    alt = html.escape(f"Line chart of your return and {benchmark_name}. {_plain(paragraphs[-1])}")
     own_color = GREEN if data["portfolio"][-1][1] >= 0 else RED
     currency = f" in {journey['benchmark_currency']}" if journey.get("benchmark_currency") else ""
-    legend = _key(own_color, f"You {_fmt_pct(document.get('overall_twr_pct'))}")
+    legend = _key(own_color, f"You {own_return}")
     if data["benchmark"]:
         legend += _key(PURPLE, html.escape(f"{benchmark_name} {_fmt_pct(benchmark_return)}{currency}"))
     if count:
@@ -197,17 +155,14 @@ def _journey_chapter(document: dict, chart_src: str) -> tuple[str, str]:
         f'<tr><td bgcolor="{BG}" style="padding:10px 12px;background-color:{BG};">'
         f'<img src="{chart_src}" alt="{alt}" width="572" style="display:block;width:100%;max-width:572px;height:auto;margin:0 auto;border:0;" /></td></tr>'
         f'<tr><td bgcolor="{BG}" style="padding:4px 32px 36px;background-color:{BG};line-height:2;">{legend}'
-        + _note("Highs are measured by return, so a deposit never creates one. Highs on consecutive days share one star.")
+        + _note("Highs are measured by return, so a deposit never creates one.")
         + "</td></tr>"
     )
-    return markup, "\n".join(lines)
+    return markup, text
 
 
-def _money_chapter(document: dict, hide_cash: bool) -> tuple[str, str]:
-    if hide_cash:
-        return "", ""
+def _money_story(document: dict) -> list[str]:
     year, partial = int(document["year"]), bool(document.get("is_partial"))
-    twr = _fmt_pct(document.get("overall_twr_pct"))
     end_label = f"On {_day(document['end_date'])}" if partial else "At the end of the year"
 
     started = str(document["start_date"])
@@ -230,16 +185,10 @@ def _money_chapter(document: dict, hide_cash: bool) -> tuple[str, str]:
         market = f"The market took {_bold(_money(abs(gain)))} along the way."
     else:
         market = "The market gave nothing and took nothing."
-    paragraphs = [
+    return [
         f"{opening} {_bold(_money(document.get('start_value_pln')))}. {flows}",
         f"{end_label} your portfolio was worth {_bold(_money(document.get('end_value_pln')))}. {market}",
     ]
-    content = _chapter_header("THE MONEY", "What you put in, and what it became.", f"As a return, that is {twr}.")
-    legend = _key(BLUE, "Your money") + _key(GREEN, "Market gain") + _key(RED, "Market loss")
-    points, unit = _money_points(document)
-    chart = _columns(points) + f'<div style="margin-top:14px;">{legend}</div>'
-    footnote = _note(f"Month-end values, {unit}. Your money is the starting value plus deposits, minus withdrawals.")
-    return _chapter(content + "".join(map(_paragraph, paragraphs)) + chart + footnote), "\n".join(_plain(p) for p in paragraphs)
 
 
 def _plain(content: str) -> str:
@@ -550,7 +499,7 @@ def render_yearly_letter(user_profile: dict, document: dict, hide_cash: bool | N
 
     hero_html, hero_text = _hero(document, name, hide_cash)
     chapters = [
-        _money_chapter(document, hide_cash), _journey_chapter(document, chart_src),
+        _journey_chapter(document, hide_cash, chart_src),
         _moments_chapter(document, hide_cash), _markets_chapter(document),
         _wallets_chapter(document, hide_cash), _activity_chapter(document, hide_cash), _allocation_chapter(document, hide_cash),
     ]

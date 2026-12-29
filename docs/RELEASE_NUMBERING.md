@@ -1,8 +1,8 @@
 # Roastfolio Release Numbering & Versioning Policy
 
 **Owner:** TOMINEX  
-**Current Release:** `16.3.0`
-*Target Release Numbering Standard — v16.3.0*
+**Current Release:** `16.3.1`
+*Target Release Numbering Standard — v16.3.1*
 
 ---
 
@@ -52,7 +52,9 @@ A Service release increment indicates **defect corrections, stability fixes, or 
 
 ## 3. Active Release State
 
-* **Current Active Release:** `16.3.0`
+* **Current Active Release:** `16.3.1`
+  * **Service 1:** The yearly letter chart marks every new all-time high instead of one per run of consecutive days. Merged the money and journey sections and removed the column chart.
+* **Previous Active Release:** `16.3.0`
   * **Minor 3:** Added the yearly letter email with a daily return chart, sent automatically on 1 January or on demand, using the monthly recipients and amount-hiding setting. Recap emails now go out as one message per recipient. Fixed double counting of a deposit dated on the first recorded value in yearly results.
 * **Previous Active Release:** `16.2.0`
   * **Minor 2:** Refined Yearly Audit with a readable portfolio and benchmark journey, daily inspection, the five largest absolute holding contributions and a scrollable list of other holdings. Added a local yearly commentary review dataset generated from existing rules.
