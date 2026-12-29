@@ -24,6 +24,7 @@ MUTED = "#94a3b8"
 TABLE = '<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0"'
 CHART_ID = "journey"
 TOP_WALLETS = 3
+MIN_TABLE_SHARE = 5
 MARKET_LABELS = {
     "WIG": "Poland (WIG)",
     "WIG20": "Poland, 20 biggest (WIG20)",
@@ -491,7 +492,7 @@ def _allocation_rows(document: dict) -> tuple[list[dict], list[dict]]:
             "sold_date": start[2].get("sold_date"),
         })
     holdings = [row for row in all_rows if not row["is_cash"]]
-    shown = [row for row in holdings if row["start"][1] > 10 or row["end"][1] >= 5]
+    shown = [row for row in holdings if max(row["start"][1], row["end"][1]) >= MIN_TABLE_SHARE]
     shown.sort(key=lambda row: (-row["end"][1], -row["start"][1], row["name"]))
     for index, row in enumerate(shown):
         row["color"] = HOLDING_COLORS[index % len(HOLDING_COLORS)]
@@ -518,7 +519,8 @@ def _allocation_chapter(document: dict, hide_cash: bool) -> tuple[str, str]:
     cash = sum(row["end"][1] for row in rows if row.get("is_cash"))
     next_step = "You now hold" if document.get("is_partial") else f"You start {int(document['year']) + 1} with"
     narrative = f"{next_step} {held} holding{'s' if held != 1 else ''} and {cash:.0f}% in cash."
-    narrative += f" The table shows holdings over 10% at the start or at least 5% on {end_label}; smaller closing positions are grouped in the bars."
+    dates = f"at the start or on {end_label}" if has_start else f"on {end_label}"
+    narrative += f" The table shows holdings that were at least {MIN_TABLE_SHARE}% {dates}. Smaller ones are grouped in the bars."
     label = '<div style="font-size:12px;color:#94a3b8;margin-bottom:6px;">{}</div>'
     bars = label.format("Start of the year") + _stack([(row["start"][1], row["color"]) for row in rows]) if has_start else ""
     bars += label.format(end_label) + _stack([(row["end"][1], row["color"]) for row in rows])
@@ -534,15 +536,15 @@ def _allocation_chapter(document: dict, hide_cash: bool) -> tuple[str, str]:
     lines = [narrative]
     for row in shown + [row for row in rows if row.get("is_cash")]:
         end_value = f"Sold on {_day(row['sold_date'])}" if row.get("sold_date") and not row["end"][1] else side(row, "end")
-        small = not row["is_cash"] and 0 < row["end"][1] < 5
+        small = not row["is_cash"] and 0 < row["end"][1] < MIN_TABLE_SHARE
         if small:
-            end_value = "Under 5%"
+            end_value = f"Under {MIN_TABLE_SHARE}%"
         table.append("<tr>" + _cell(_dot(row["color"]) + html.escape(row["name"]), align="left", color="#f1f5f9", bold=True)
                      + (_cell(side(row, "start")) if has_start else "") + _cell(end_value, bold=True) + "</tr>")
         before = f"{row['start'][1]:.1f}% -> " if has_start else ""
         end_text = f"Sold on {_day(row['sold_date'])}" if row.get("sold_date") and not row["end"][1] else f"{row['end'][1]:.1f}%"
         if small:
-            end_text = "under 5%"
+            end_text = f"under {MIN_TABLE_SHARE}%"
         lines.append(f"  - {row['name']}: {before}{end_text}")
     header = _chapter_header("THEN AND NOW", "How you started, how you stand." if has_start else "Where your money sits.", narrative)
     return _chapter(header + bars + _card(table)), "\n".join(lines)
