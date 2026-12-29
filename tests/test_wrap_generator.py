@@ -211,6 +211,30 @@ def test_avco_reports_month_realized_delta_and_active_unrealized(monkeypatch):
     assert result == {"realized_pln": Decimal("25.00"), "unrealized_pln": Decimal("30.00")}
 
 
+def test_asset_values_prefer_saved_holding_name_to_transaction_label(monkeypatch):
+    ledger = [
+        {"type": "BUY", "ticker": "CDR.WA", "holdingId": "cdprojekt", "name": "CDPROJEKT (CDR)", "transactionDate": "2026-01-02"},
+        {"type": "BUY", "ticker": "OLD.WA", "holdingId": "old", "name": "Archived Fund", "transactionDate": "2026-01-03"},
+    ]
+    boundary_holdings = [
+        {"ticker": "CDR.WA", "holdingId": "cdprojekt", "currency": "PLN", "units": 1, "purchaseValue": 100},
+        {"ticker": "OLD.WA", "holdingId": "old", "currency": "PLN", "units": 1, "purchaseValue": 100},
+    ]
+    monkeypatch.setattr(wrap_generator.portfolios, "get_portfolio", lambda *_args: {"currency": "PLN"})
+    monkeypatch.setattr(wrap_generator.portfolios, "list_holdings", lambda *_args: [
+        {"ticker": "CDR.WA", "holdingId": "cdprojekt", "name": "CD Projekt Red"},
+    ])
+    monkeypatch.setattr(wrap_generator.snapshots, "_holdings_at_date", lambda *_args: boundary_holdings)
+    monkeypatch.setattr(wrap_generator.snapshots, "_fetch_price_history_range", lambda *_args: {})
+
+    _, _, names = wrap_generator._asset_values_at_boundaries(
+        "user-1", {"wallet": ledger}, "2025-12-31", "2026-12-29"
+    )
+
+    assert names["CDR.WA"] == "CD Projekt Red"
+    assert names["OLD.WA"] == "Archived Fund"
+
+
 def test_asset_contribution_selects_carry_anchor_and_trade_context(monkeypatch):
     monkeypatch.setattr(
         wrap_generator,
@@ -223,7 +247,7 @@ def test_asset_contribution_selects_carry_anchor_and_trade_context(monkeypatch):
     )
     ledgers = {
         "wallet": [
-            {"type": "BUY", "ticker": "AAA", "name": "Alpha", "value": 20, "transactionDate": "2026-09-05"}
+            {"type": "BUY", "ticker": "AAA", "name": "ALPHA OLD LABEL", "value": 20, "transactionDate": "2026-09-05"}
         ]
     }
 
@@ -232,6 +256,7 @@ def test_asset_contribution_selects_carry_anchor_and_trade_context(monkeypatch):
     )
 
     assert result["carry"]["ticker"] == "AAA"
+    assert result["carry"]["name"] == "Alpha"
     assert result["carry"]["net_contribution_pln"] == Decimal("30.00")
     assert result["carry"]["context_note"] == "Price move + bought 20 PLN"
     assert result["anchor"]["ticker"] == "BBB"

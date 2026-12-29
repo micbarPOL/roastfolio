@@ -181,6 +181,14 @@ def test_small_cash_share_stays_visible():
     assert "Cash: 3.0%" in text
 
 
+def test_yearly_allocation_uses_saved_holding_name():
+    row = {"ticker": "CDR.WA", "name": "CD Projekt Red", "value_pln": 1000}
+    markup, _ = yearly_email._allocation_chapter(
+        letter_document(start_allocation=[row], end_allocation=[row]), hide_cash=False
+    )
+    assert "CD Projekt Red" in markup and "Cdprojekt" not in markup and "CDPROJEKT" not in markup
+
+
 def test_yearly_wrap_marks_fully_sold_start_positions():
     start = [{"ticker": "ABC", "value_pln": Decimal("200"), "weight_pct": Decimal("20")}]
     end = [{"ticker": "XYZ", "value_pln": Decimal("1000")}]
@@ -200,6 +208,19 @@ def test_journey_png_and_highs():
     assert f"You set a new all-time high on {len(document['ath_dates'])} days." in text and "slipped away since" in text
     assert yearly_email._journey_data(document)["best"][0].isoformat() == document["ath_dates"][-1]
     assert "No new all-time high this time." in yearly_email.render_yearly_letter(PROFILE, letter_document(ath_dates=[]))[1]
+
+
+@pytest.mark.parametrize(("values", "expected"), [
+    ([0, 2], [0, 0.5, 1, 1.5, 2]),
+    ([0, 15], [0, 5, 10, 15]),
+    ([0, 58], [0, 20, 40, 60]),
+    ([-17, 58], [-20, 0, 20, 40, 60]),
+    ([0, 0], [-1, 0, 1]),
+])
+def test_journey_y_axis_uses_dynamic_nice_ticks(values, expected):
+    import yearly_chart
+
+    assert yearly_chart._nice_y_ticks(values) == expected
 
 
 def test_every_all_time_high_has_its_own_star():
@@ -392,10 +413,13 @@ def test_yearly_positions_use_eve_holdings_and_find_biggest_position(monkeypatch
         return {"XTB.WA": {"2025-12-31": Decimal("100"), "2026-01-05": Decimal("200"), "2026-01-07": Decimal("900")}}
 
     monkeypatch.setattr(wrap_generator.snapshots, "_fetch_price_history_range", prices)
-    result = wrap_generator._yearly_positions([{"portfolioId": "w", "currency": "PLN"}], {"w": transactions}, date(2026, 1, 1), date(2026, 1, 8))
+    monkeypatch.setattr(wrap_generator.portfolios, "list_holdings", lambda *_args: [
+        {"ticker": "XTB.WA", "holdingId": "x", "name": "XTB Holdings"},
+    ])
+    result = wrap_generator._yearly_positions("user-1", [{"portfolioId": "w", "currency": "PLN"}], {"w": transactions}, date(2026, 1, 1), date(2026, 1, 8))
     assert fetches == [({"XTB.WA"}, set(), "2025-12-31", "2026-01-08")]
     assert [(row["ticker"], row["value_pln"]) for row in result["start_allocation"]] == [("XTB.WA", Decimal("1000.00")), ("CASH", Decimal("1000.00"))]
-    assert result["biggest_position"] == {"date": "2026-01-05", "ticker": "XTB.WA", "name": "XTB",
+    assert result["biggest_position"] == {"date": "2026-01-05", "ticker": "XTB.WA", "name": "XTB Holdings",
                                           "value_pln": Decimal("3000.00"), "weight_pct": Decimal("85.7143")}
 
 
