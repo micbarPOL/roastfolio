@@ -16,6 +16,7 @@ from datetime import datetime, date, timedelta
 from decimal import Decimal
 from email.message import EmailMessage
 from typing import Any
+from uuid import uuid4
 
 import boto3
 from botocore.exceptions import ClientError
@@ -1665,6 +1666,8 @@ def _message_with_images(content: tuple[str, str, str], sender: str, recipient: 
     subject, text_body, html_body = content
     message = EmailMessage()
     message["Subject"], message["From"], message["To"] = subject, sender, recipient
+    # Gmail threads same-subject letters and collapses repeated parts; a unique reference keeps them apart.
+    message["X-Entity-Ref-ID"] = uuid4().hex
     message.set_content(text_body)
     message.add_alternative(html_body, subtype="html")
     html_part = message.get_payload()[1]

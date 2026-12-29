@@ -86,6 +86,9 @@ def letter_document(**overrides):
             {"name": "Trading", "twr_pct": Decimal("-9.4"), "end_value_pln": Decimal("3200")},
         ],
         "trading_activity": {"transaction_count": 142, "asset_count": 23, "buy_count": 80, "sell_count": 62,
+                             "monthly": [{"period": f"2026-{i + 1:02d}", "transaction_count": count, "turnover_pln": Decimal(amount)}
+                                         for i, (count, amount) in enumerate([(12, 2900), (9, 2100), (21, 7800), (18, 5200), (6, 900), (0, 0),
+                                                                              (11, 3100), (24, 6400), (10, 2700), (14, 3600), (8, 1900), (9, 2300)])],
                              "turnover_pln": Decimal("38900"), "buy_total_pln": Decimal("20100"), "sell_total_pln": Decimal("18800")},
         "biggest_position": {"date": "2026-04-04", "ticker": "XTB", "name": "XTB", "value_pln": Decimal("6120"), "weight_pct": Decimal("54")},
         "start_allocation": allocation(start), "end_allocation": allocation(end),
@@ -99,8 +102,9 @@ def test_letter_tells_the_year_with_amounts():
     assert "2026" in subject and "+45.30%" in subject
     assert "You started 2026 with 10 000 PLN. You added 3 000 PLN in deposits and took 1 900 PLN out." in text
     assert "At the end of the year your portfolio was worth 16 000 PLN. The market added 4 900 PLN." in text
-    assert "Highest value: 20 November, 18 250 PLN" in text
-    assert "From the high on 20 November to the low on 16 December. That was 3 120 PLN, not counting deposits" in text
+    assert "Highest value: 18 250 PLN on 20 November." in text
+    assert "Deepest drop: -17.10% (-3 120 PLN) on 16 December. Counted from the all-time high on 20 November." in text
+    assert "Your biggest month was March, with 7 800 PLN, or 20% of the year's turnover." in text
     assert "142 trades, 23 investments." in text
     assert "On 4 April it reached 6 120 PLN, or 54% of your portfolio." in text
     assert "You start 2027 with 6 holdings and 6% in cash." in text
@@ -117,6 +121,20 @@ def test_letter_without_amounts_never_contains_money():
         assert amount not in markup and amount not in text
     assert "54%" in text and "IKE: 45.0% of the portfolio" in text
     assert "Your total turnover was 3.0 times your average portfolio value." in text
+    assert re.search(r"Highest value: \+\d+\.\d\d% on 20 November\.", text) and "Deepest drop: -17.10% on 16 December." in text
+    assert "Your biggest month was March, with 20% of the year's turnover." in text
+
+
+def test_trade_calendar_shows_every_month_and_marks_the_biggest():
+    document = letter_document()
+    markup = yearly_email._trade_calendar(document, False)[0]
+    assert all(f">{date(2000, month, 1):%b}" in markup for month in range(1, 13))
+    assert markup.count("&#9733;") == 1 and markup.index(">Mar") < markup.index("&#9733;") < markup.index(">Apr")
+    assert "No trades" in markup and "21 trades" in markup
+    trading = document["trading_activity"]
+    partial = yearly_email._trade_calendar({**document, "trading_activity": {**trading, "monthly": trading["monthly"][:10]}}, False)[0]
+    assert partial.count("&ndash;") == 2
+    assert yearly_email._trade_calendar({**document, "trading_activity": {}}, False) == ("", "")
 
 
 def test_only_three_biggest_wallets_are_listed():
@@ -164,7 +182,7 @@ def test_money_and_journey_share_one_section():
     assert "THE MONEY" not in markup and markup.count("THE JOURNEY") == 1
     assert "Your portfolio returned +45.30%. WIG returned +28.40%." in text
     without_history = yearly_email.render_yearly_letter(PROFILE, letter_document(journey={}))[1]
-    assert "You started 2026 with" in without_history and "all-time high" not in without_history
+    assert "You started 2026 with" in without_history and "Your return set a new" not in without_history
 
 
 @pytest.mark.parametrize("months,shift", [(1, 0), (12, -60), (5, -200)])
@@ -233,6 +251,8 @@ def test_each_recipient_gets_a_separate_message_and_failures_are_reported():
     assert [call["Destinations"] for call in calls] == [["me@example.com"], ["friend@example.com"]]
     message = message_from_bytes(calls[0]["RawMessage"]["Data"], policy=policy.default)
     assert message["To"] == "me@example.com" and "friend@example.com" not in str(message)
+    second = message_from_bytes(calls[1]["RawMessage"]["Data"], policy=policy.default)
+    assert message["X-Entity-Ref-ID"] and message["X-Entity-Ref-ID"] != second["X-Entity-Ref-ID"]
     image = next(part for part in message.walk() if part.get_content_type() == "image/png")
     assert image["Content-ID"] == "<journey>" and image.get_content_disposition() == "inline"
     assert "cid:journey" in message.get_body(("html",)).get_content() and "Dear Michał," in message.get_body(("plain",)).get_content()

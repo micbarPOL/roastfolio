@@ -1,8 +1,8 @@
 # Roastfolio Release Numbering & Versioning Policy
 
 **Owner:** TOMINEX  
-**Current Release:** `16.3.1`
-*Target Release Numbering Standard — v16.3.1*
+**Current Release:** `16.4.0`
+*Target Release Numbering Standard — v16.4.0*
 
 ---
 
@@ -52,7 +52,9 @@ A Service release increment indicates **defect corrections, stability fixes, or 
 
 ## 3. Active Release State
 
-* **Current Active Release:** `16.3.1`
+* **Current Active Release:** `16.4.0`
+  * **Minor 4:** Added a monthly trading calendar to the yearly letter, a date and a number for both the highest value and the deepest drop, and a unique message reference intended to stop Gmail from grouping letters and collapsing repeated sections.
+* **Previous Active Release:** `16.3.1`
   * **Service 1:** The yearly letter chart marks every new all-time high instead of one per run of consecutive days. Merged the money and journey sections and removed the column chart.
 * **Previous Active Release:** `16.3.0`
   * **Minor 3:** Added the yearly letter email with a daily return chart, sent automatically on 1 January or on demand, using the monthly recipients and amount-hiding setting. Recap emails now go out as one message per recipient. Fixed double counting of a deposit dated on the first recorded value in yearly results.

@@ -195,11 +195,12 @@ def _plain(content: str) -> str:
     return html.unescape(content.replace('<strong style="color:#ffffff;">', "").replace("</strong>", ""))
 
 
-def _moment(color: str, label: str, headline: str, detail: str) -> str:
+def _moment(color: str, label: str, headline: str, day: str, detail: str) -> str:
     return (
         f'{TABLE} style="margin-bottom:22px;"><tr><td bgcolor="{BG}" style="border-left:3px solid {color};padding-left:16px;background-color:{BG};">'
         f'<div style="font-size:10px;font-weight:800;letter-spacing:1px;color:{color};margin-bottom:6px;">{label}</div>'
         f'<div style="font-size:22px;font-weight:800;color:#ffffff;line-height:1.2;">{headline}</div>'
+        f'<div style="font-size:15px;font-weight:700;color:#cbd5e1;line-height:1.4;margin-top:4px;">{day}</div>'
         f'<div style="font-size:14px;color:{MUTED};line-height:1.6;margin-top:6px;">{detail}</div></td></tr></table>'
     )
 
@@ -209,25 +210,28 @@ def _moments_chapter(document: dict, hide_cash: bool) -> tuple[str, str]:
     high, drop = document.get("year_high"), document.get("deepest_drop")
     blocks, lines = [], []
     if high:
-        detail = "The day your portfolio was worth the most."
-        headline = _day(high["date"]) if hide_cash else _money(high["value_pln"])
-        if not hide_cash:
-            detail = f"On {_day(high['date'])}, your portfolio was worth the most."
-        blocks.append(_moment(GREEN, "&#9650; HIGHEST VALUE", headline, detail))
-        lines.append(f"Highest value: {_day(high['date'])}" + ("" if hide_cash else f", {_money(high['value_pln'])}"))
+        day, value, detail = _day(high["date"]), _money(high["value_pln"]), "The day your portfolio was worth the most."
+        if hide_cash:
+            returns = {str(row.get("date")): _number(row.get("portfolio_pct")) for row in (document.get("journey") or {}).get("points") or []}
+            value = _fmt_pct(returns.get(str(high["date"])))
+            detail += " The number is your return for the year up to that day."
+        blocks.append(_moment(GREEN, "&#9650; HIGHEST VALUE", value, day, detail))
+        lines.append(f"Highest value: {value} on {day}. {detail}")
     if drop:
-        detail = f"From the high on {_day(drop['peak_date'], year)} to the low on {_day(drop['date'])}."
+        day, value = _day(drop["date"]), _fmt_pct(drop["drawdown_pct"])
+        detail = f"Counted from the all-time high on {_day(drop['peak_date'], year)}."
         change = _number(drop.get("change_pln"))
         if not hide_cash and change is not None and change < 0:
-            detail += f" That was {_money(abs(change))}, not counting deposits and withdrawals."
+            value += f" (-{_money(abs(change))})"
+            detail += " Deposits and withdrawals are left out."
         ending = _number(document.get("end_drawdown_pct"))
         if ending is not None:
             if ending <= -0.005:
                 detail += f" {'You are now' if partial else 'You ended the year'} {_fmt_pct(abs(ending), show_sign=False)} below your high."
             else:
                 detail += f" {'You are' if partial else 'You ended the year'} back at your high."
-        blocks.append(_moment(RED, "&#9660; DEEPEST DROP", _fmt_pct(drop["drawdown_pct"]), detail))
-        lines.append(f"Deepest drop: {_fmt_pct(drop['drawdown_pct'])}. {detail}")
+        blocks.append(_moment(RED, "&#9660; DEEPEST DROP", value, day, detail))
+        lines.append(f"Deepest drop: {value} on {day}. {detail}")
     if not blocks:
         return "", ""
     header = _chapter_header("MOMENTS THAT MATTERED", "The best day and the hard part.", "Every year has both.")
@@ -352,6 +356,43 @@ def _turnover_story(document: dict, hide_cash: bool) -> str:
     return story + (f" That is {ratio}." if ratio else "")
 
 
+def _trade_calendar(document: dict, hide_cash: bool) -> tuple[str, str]:
+    """Twelve months in rows of a quarter; stronger color means higher turnover."""
+    monthly = {str(row.get("period")): row for row in (document.get("trading_activity") or {}).get("monthly") or []}
+    turnover = {period: _number(row.get("turnover_pln")) or 0.0 for period, row in monthly.items()}
+    total = sum(turnover.values())
+    if total <= 0:
+        return "", ""
+    top = max(turnover, key=lambda period: turnover[period])
+    cells = []
+    for month in range(1, 13):
+        period = f"{int(document['year'])}-{month:02d}"
+        name = f"{date(2000, month, 1):%b}"
+        row, value = monthly.get(period), turnover.get(period, 0.0)
+        trades = int((row or {}).get("transaction_count") or 0)
+        strength = 0.12 + 0.5 * value / turnover[top] if value else 0.0
+        background = "#" + "".join(
+            f"{round(int(CARD[i:i + 2], 16) * (1 - strength) + int(PURPLE[i:i + 2], 16) * strength):02x}" for i in (1, 3, 5)
+        )
+        count = "&ndash;" if row is None else f"{trades} trade{'s' if trades != 1 else ''}" if trades else "No trades"
+        amount = "&nbsp;" if not value else f"{value / total * 100:.0f}%" if hide_cash else _money(value)
+        border = GOLD if period == top else LINE
+        star = f' <span style="color:{GOLD};">&#9733;</span>' if period == top else ""
+        cells.append(
+            f'<td width="33%" bgcolor="{background}" style="padding:10px 8px;background-color:{background};border:1px solid {border};border-radius:8px;">'
+            f'<div style="font-size:13px;font-weight:800;color:{"#ffffff" if value else "#64748b"};">{name}{star}</div>'
+            f'<div style="font-size:11px;line-height:1.5;color:{"#e2e8f0" if value else "#64748b"};">{count}</div>'
+            f'<div style="font-size:11px;line-height:1.5;font-weight:700;color:#ffffff;white-space:nowrap;">{amount}</div></td>'
+        )
+    rows = "".join(f"<tr>{''.join(cells[i:i + 3])}</tr>" for i in range(0, 12, 3))
+    grid = TABLE.replace('cellspacing="0"', 'cellspacing="6"') + f' style="table-layout:fixed;border-collapse:separate;">{rows}</table>'
+    amount = "" if hide_cash else f"{_bold(_money(turnover[top]))}, or "
+    share = _bold(f"{turnover[top] / total * 100:.0f}%")
+    story = f"Your biggest month was {_bold(f'{date(2000, int(top[5:]), 1):%B}')}, with {amount}{share} of the year's turnover."
+    legend = "The number under the trades is that month's share of turnover." if hide_cash else "The amount under the trades is that month's turnover."
+    return _paragraph(story) + grid + _note(legend) + '<div style="height:20px;font-size:0;line-height:0;">&nbsp;</div>', _plain(story)
+
+
 def _activity_chapter(document: dict, hide_cash: bool) -> tuple[str, str]:
     trading, biggest = document.get("trading_activity") or {}, document.get("biggest_position")
     trades, assets = int(trading.get("transaction_count") or 0), int(trading.get("asset_count") or 0)
@@ -365,6 +406,10 @@ def _activity_chapter(document: dict, hide_cash: bool) -> tuple[str, str]:
     if turnover:
         content += _paragraph(turnover)
         lines.append(_plain(turnover))
+    calendar_html, calendar_text = _trade_calendar(document, hide_cash)
+    if calendar_html:
+        content += calendar_html
+        lines.append(calendar_text)
     if biggest:
         name = email_service._resolve_holding_display_name(biggest.get("name"), biggest.get("ticker"), max_length=24)
         weight = _number(biggest["weight_pct"]) or 0
