@@ -24,6 +24,17 @@ MUTED = "#94a3b8"
 TABLE = '<table role="presentation" width="100%" border="0" cellpadding="0" cellspacing="0"'
 CHART_ID = "journey"
 TOP_WALLETS = 3
+MARKET_LABELS = {
+    "WIG": "Poland (WIG)",
+    "WIG20": "Poland, 20 biggest (WIG20)",
+    "MWIG40": "Poland, mid-size (mWIG40)",
+    "SWIG80": "Poland, small (sWIG80)",
+    "DAX": "Germany (DAX)",
+    "FTSE100": "Great Britain (FTSE 100)",
+    "NASDAQ": "US tech (NASDAQ)",
+    "SP500": "US (S&P 500)",
+    "MSCI_WORLD": "World (MSCI World)",
+}
 HOLDING_COLORS = (*email_service._ALLOCATION_COLORS, "#fb7185", "#a3e635")
 
 
@@ -114,32 +125,71 @@ def render_journey_png(document: dict) -> bytes | None:
         return None
 
 
+def _beat(label: str, value: str, color: str, detail: str) -> dict:
+    return {"label": label, "value": value, "color": color, "detail": detail}
+
+
+def _beat_html(beat: dict) -> str:
+    detail = f'<div style="font-size:15px;line-height:1.55;color:#cbd5e1;margin-top:6px;">{beat["detail"]}</div>' if beat["detail"] else ""
+    return (
+        f'<div style="margin-bottom:28px;"><div style="font-size:14px;font-weight:600;color:{MUTED};margin-bottom:4px;">{beat["label"]}</div>'
+        f'<div style="font-size:34px;font-weight:800;letter-spacing:-1px;line-height:1.15;color:{beat["color"]};">{beat["value"]}</div>{detail}</div>'
+    )
+
+
+def _beat_text(beat: dict) -> str:
+    return _plain(f"{beat['label']} {beat['value']}. {beat['detail']}".strip())
+
+
+def _journey_opening(own: float, market: float | None, name: str) -> tuple[str, str]:
+    """Pick a headline that never presents a smaller loss as a win."""
+    if market is None:
+        title = "Your year went up." if own > 0 else "This one left a mark." if own < 0 else "Right back where you started."
+        return title, f"{_fmt_pct(own)} for you."
+    spread = own - market
+    if abs(spread) < 0.005:
+        title, gap = f"You and {name}, side by side.", "A dead heat."
+    elif spread > 0:
+        title = f"You left {name} behind." if own > 0 else f"A rough year. Rougher for {name}." if own < 0 else f"You stood still. {name} fell."
+        gap = f"That puts you {spread:.2f} percentage points ahead."
+        if market >= 1 and own / market >= 2:
+            gap = f"That is {own / market:.1f} times the {name} return."
+        elif own < 0:
+            gap += " It is still a loss."
+    else:
+        title = f"You went up. {name} went up more." if own > 0 else "This one left a mark." if own < 0 else f"You stood still. {name} moved ahead."
+        gap = f"That puts you {abs(spread):.2f} percentage points behind."
+    return title, f"{_fmt_pct(own)} for you. {_fmt_pct(market)} for {name}. {gap}"
+
+
 def _journey_chapter(document: dict, hide_cash: bool, chart_src: str) -> tuple[str, str]:
     data = _journey_data(document)
     journey = document.get("journey") or {}
     benchmark_name = str(journey.get("benchmark_name") or journey.get("benchmark_id") or "Benchmark")
     benchmark_return = _number(journey.get("benchmark_return_pct"))
     own_return = _fmt_pct(document.get("overall_twr_pct"))
-    narrative = f"Your portfolio returned {own_return}."
-    if benchmark_return is not None:
-        narrative += f" {benchmark_name} returned {_fmt_pct(benchmark_return)}."
-    paragraphs = [] if hide_cash else _money_story(document)
-    header = _chapter_header("THE JOURNEY", "Your year, day by day.", html.escape(narrative))
+    title, narrative = _journey_opening(_number(document.get("overall_twr_pct")) or 0.0, benchmark_return, benchmark_name)
+    beats = [] if hide_cash else _money_story(document)
+    header = _chapter_header("THE JOURNEY", html.escape(title), html.escape(narrative))
     if not data:
-        return _chapter(header + "".join(map(_paragraph, paragraphs))), "\n".join([narrative, *map(_plain, paragraphs)])
+        return _chapter(header + "".join(map(_beat_html, beats))), "\n".join([title, narrative, *map(_beat_text, beats)])
 
     best_day, best_value = data["best"]
     count = len(data["highs"])
     if count:
-        paragraphs.append(f"Your return set a new all-time high on {_bold(str(count))} day{'s' if count != 1 else ''}. The highest was on {_bold(_day(best_day))}, at {_bold(_fmt_pct(best_value))}.")
+        detail = f"Higher than ever before. The very top was {_bold(_day(best_day))}, at {_bold(_fmt_pct(best_value))}."
+        if best_value - data["portfolio"][-1][1] >= 1:
+            detail += " Some of that has slipped away since."
+        beats.append(_beat("You set a new all-time high on", f"{count} day{'s' if count != 1 else ''}", GOLD, detail))
     else:
-        paragraphs.append(f"There was no new all-time high this year. Your best point was {_bold(_day(best_day))}, at {_bold(_fmt_pct(best_value))}.")
+        beats.append(_beat("Your best point of the year was", _fmt_pct(best_value), GOLD,
+                           f"That was {_bold(_day(best_day))}. No new all-time high this time."))
     months = ", ".join(f"{date(2000, i, 1):%b} {_fmt_pct(value)}" for i, value in enumerate(data["monthly"], 1))
-    text = "\n".join([narrative, *map(_plain, paragraphs), f"Monthly returns: {months}"])
-    header += "".join(map(_paragraph, paragraphs))
+    text = "\n".join([title, narrative, *map(_beat_text, beats), f"Monthly returns: {months}"])
+    header += "".join(map(_beat_html, beats))
     if not chart_src:
         return _chapter(header + _paragraph(f"Monthly returns: {months}.")), text
-    alt = html.escape(f"Line chart of your return and {benchmark_name}. {_plain(paragraphs[-1])}")
+    alt = html.escape(f"Line chart of your return and {benchmark_name}. {_beat_text(beats[-1])}")
     own_color = GREEN if data["portfolio"][-1][1] >= 0 else RED
     currency = f" in {journey['benchmark_currency']}" if journey.get("benchmark_currency") else ""
     legend = _key(own_color, f"You {own_return}")
@@ -160,34 +210,33 @@ def _journey_chapter(document: dict, hide_cash: bool, chart_src: str) -> tuple[s
     return markup, text
 
 
-def _money_story(document: dict) -> list[str]:
+def _money_story(document: dict) -> list[dict]:
     year, partial = int(document["year"]), bool(document.get("is_partial"))
-    end_label = f"On {_day(document['end_date'])}" if partial else "At the end of the year"
-
     started = str(document["start_date"])
-    opening = f"You started {year} with" if started[:4] != str(year) or started[5:] == "01-01" else f"Your {year} starts on {_day(started)}, with"
+    from_new_year = started[:4] != str(year) or started[5:] == "01-01"
+    opening = f"You opened {year} with" if from_new_year else f"Your {year} began on {_day(started)} with"
     deposits, withdrawals = _number(document.get("deposits_pln")) or 0, _number(document.get("withdrawals_pln")) or 0
-    if deposits and withdrawals:
-        flows = f"You added {_bold(_money(deposits))} in deposits and took {_bold(_money(withdrawals))} out."
-    elif deposits:
-        flows = f"You added {_bold(_money(deposits))} in deposits and took nothing out."
+    if deposits:
+        taken = _bold(_money(withdrawals)) if withdrawals else "nothing"
+        flows = f"Then you brought {_bold(_money(deposits))} more and took {taken} home."
     elif withdrawals:
-        flows = f"You added nothing and took {_bold(_money(withdrawals))} out."
+        flows = f"You brought nothing new and took {_bold(_money(withdrawals))} home."
     else:
-        flows = "You added nothing and took nothing out."
+        flows = "No deposits, no withdrawals. Just you and the market."
+    beats = [_beat(opening, _money(document.get("start_value_pln")), "#ffffff", flows)]
+
     gain = _number(document.get("overall_nominal_change_pln"))
-    if gain is None:
-        market = ""
-    elif gain > 0:
-        market = f"The market added {_bold(_money(gain))}. That part did not come from your pocket."
-    elif gain < 0:
-        market = f"The market took {_bold(_money(abs(gain)))} along the way."
-    else:
-        market = "The market gave nothing and took nothing."
-    return [
-        f"{opening} {_bold(_money(document.get('start_value_pln')))}. {flows}",
-        f"{end_label} your portfolio was worth {_bold(_money(document.get('end_value_pln')))}. {market}",
-    ]
+    if gain is not None and gain > 0:
+        detail = "None of it came from your pocket."
+        if deposits and gain >= deposits:
+            detail = f"That is {_bold(f'{gain / deposits:.1f} times')} what you deposited, and none of it came from your pocket."
+        beats.append(_beat("Then the market added", f"+{_money(gain)}", GREEN, detail))
+    elif gain is not None and gain < 0:
+        beats.append(_beat("Then the market took", _money(abs(gain)), RED, "That is a real loss. Deposits and withdrawals are not part of it."))
+    elif gain is not None:
+        beats.append(_beat("Then the market added", _money(0), MUTED, "It gave nothing and took nothing."))
+    closing = f"By {_day(document['end_date'])} you had" if partial else f"You closed {year} with"
+    return beats + [_beat(closing, _money(document.get("end_value_pln")), "#ffffff", "")]
 
 
 def _plain(content: str) -> str:
@@ -246,7 +295,10 @@ def _market_rows(document: dict) -> list[dict]:
     if journey.get("benchmark_id") and journey["benchmark_id"] not in {row["id"] for row in rows}:
         rows.insert(0, {"id": journey["benchmark_id"], "name": journey.get("benchmark_name") or journey["benchmark_id"],
                         "currency": journey.get("benchmark_currency"), "value": _number(journey.get("benchmark_return_pct"))})
-    return rows
+    order = [*MARKET_LABELS]
+    # A benchmark without a label goes just before the world index, which closes the list.
+    rows.sort(key=lambda row: order.index(row["id"]) if row["id"] in order else len(order) - 1.5)
+    return [{**row, "name": MARKET_LABELS.get(row["id"], row["name"])} for row in rows]
 
 
 def _markets_chapter(document: dict) -> tuple[str, str]:
@@ -259,9 +311,7 @@ def _markets_chapter(document: dict) -> tuple[str, str]:
     if portfolio < 0 and ahead:
         narrative += " Losing less is still losing."
     scale = max([abs(portfolio)] + [abs(row["value"]) for row in known] + [1])
-    rows = [{"name": "You", "currency": None, "value": portfolio, "own": True}] + sorted(
-        markets, key=lambda row: (row["value"] is None, -(row["value"] or 0))
-    )
+    rows = [{"name": "You", "currency": None, "value": portfolio, "own": True}, *markets]
     body, lines = [], [narrative]
     for row in rows:
         value, own = row["value"], row.get("own")
@@ -484,14 +534,15 @@ def _allocation_chapter(document: dict, hide_cash: bool) -> tuple[str, str]:
     lines = [narrative]
     for row in shown + [row for row in rows if row.get("is_cash")]:
         end_value = f"Sold on {_day(row['sold_date'])}" if row.get("sold_date") and not row["end"][1] else side(row, "end")
-        if row["end"][1] and row["end"][1] < 5:
-            end_value = "&ndash;"
+        small = not row["is_cash"] and 0 < row["end"][1] < 5
+        if small:
+            end_value = "Under 5%"
         table.append("<tr>" + _cell(_dot(row["color"]) + html.escape(row["name"]), align="left", color="#f1f5f9", bold=True)
                      + (_cell(side(row, "start")) if has_start else "") + _cell(end_value, bold=True) + "</tr>")
         before = f"{row['start'][1]:.1f}% -> " if has_start else ""
         end_text = f"Sold on {_day(row['sold_date'])}" if row.get("sold_date") and not row["end"][1] else f"{row['end'][1]:.1f}%"
-        if row["end"][1] and row["end"][1] < 5:
-            end_text = "below 5%, omitted"
+        if small:
+            end_text = "under 5%"
         lines.append(f"  - {row['name']}: {before}{end_text}")
     header = _chapter_header("THEN AND NOW", "How you started, how you stand." if has_start else "Where your money sits.", narrative)
     return _chapter(header + bars + _card(table)), "\n".join(lines)

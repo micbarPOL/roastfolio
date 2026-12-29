@@ -101,8 +101,9 @@ def test_letter_tells_the_year_with_amounts():
     subject, text, markup = yearly_email.render_yearly_letter(PROFILE, letter_document())
     text = text.replace("\u00a0", " ")
     assert "2026" in subject and "+45.30%" in subject
-    assert "You started 2026 with 10 000 PLN. You added 3 000 PLN in deposits and took 1 900 PLN out." in text
-    assert "At the end of the year your portfolio was worth 16 000 PLN. The market added 4 900 PLN." in text
+    assert "You opened 2026 with 10 000 PLN. Then you brought 3 000 PLN more and took 1 900 PLN home." in text
+    assert "Then the market added +4 900 PLN. That is 1.6 times what you deposited, and none of it came from your pocket." in text
+    assert "You closed 2026 with 16 000 PLN." in text
     assert "Highest value: 18 250 PLN on 20 November." in text
     assert "Deepest drop: -17.10% (-3 120 PLN) on 16 December. Counted from the all-time high on 20 November." in text
     assert "Your biggest month was March, with 7 800 PLN, or 20% of the year's turnover." in text
@@ -112,7 +113,7 @@ def test_letter_tells_the_year_with_amounts():
     assert "XTB: 10.0% -> 33.0%" in text and "PKO BP: 25.0% -> Sold on 10 September" in text
     assert "Your total turnover was 38 900 PLN. That is 3.0 times your average portfolio value." in text
     assert "20 100 PLN bought" not in text and "18 800 PLN sold" not in text
-    assert "Your return was higher than 3 of 3 markets." in text and "MSCI World: No data" in text
+    assert "Your return was higher than 3 of 3 markets." in text and "World (MSCI World): No data" in text
 
 
 def test_letter_without_amounts_never_contains_money():
@@ -170,8 +171,14 @@ def test_then_and_now_uses_allocation_thresholds_and_sale_dates():
     )
     assert "The table shows holdings over 10% at the start or at least 5%" in chapter
     assert "Sold on 12 June" in chapter and "SOLD: 12.0% -> Sold on 12 June" in text
-    assert "StartBig" in chapter and "4.0%</td>" not in chapter
+    assert "StartBig: 11.0% -> under 5%" in text and "Under 5%" in chapter and "4.0%</td>" not in chapter
     assert "ExactlyTen" in chapter and "Tiny" not in chapter and "Small0" not in chapter
+
+
+def test_small_cash_share_stays_visible():
+    end = [{"ticker": "BIG", "name": "EndBig", "value_pln": 970}, {"ticker": "CASH", "name": "Cash", "value_pln": 30, "is_cash": True}]
+    text = yearly_email._allocation_chapter(letter_document(start_allocation=[], end_allocation=end), hide_cash=True)[1]
+    assert "Cash: 3.0%" in text
 
 
 def test_yearly_wrap_marks_fully_sold_start_positions():
@@ -190,9 +197,9 @@ def test_journey_png_and_highs():
     png = yearly_email.render_journey_png(document)
     assert png.startswith(b"\x89PNG") and len(png) < 300_000
     text = yearly_email.render_yearly_letter(PROFILE, document)[1]
-    assert f"new all-time high on {len(document['ath_dates'])} days" in text
+    assert f"You set a new all-time high on {len(document['ath_dates'])} days." in text and "slipped away since" in text
     assert yearly_email._journey_data(document)["best"][0].isoformat() == document["ath_dates"][-1]
-    assert "There was no new all-time high this year." in yearly_email.render_yearly_letter(PROFILE, letter_document(ath_dates=[]))[1]
+    assert "No new all-time high this time." in yearly_email.render_yearly_letter(PROFILE, letter_document(ath_dates=[]))[1]
 
 
 def test_every_all_time_high_has_its_own_star():
@@ -208,9 +215,32 @@ def test_every_all_time_high_has_its_own_star():
 def test_money_and_journey_share_one_section():
     text, markup = yearly_email.render_yearly_letter(PROFILE, letter_document(), chart_src="cid:journey")[1:]
     assert "THE MONEY" not in markup and markup.count("THE JOURNEY") == 1
-    assert "Your portfolio returned +45.30%. WIG returned +28.40%." in text
+    assert "You left WIG behind.\n+45.30% for you. +28.40% for WIG. That puts you 16.90 percentage points ahead." in text
     without_history = yearly_email.render_yearly_letter(PROFILE, letter_document(journey={}))[1]
-    assert "You started 2026 with" in without_history and "Your return set a new" not in without_history
+    assert "You opened 2026 with" in without_history and "You set a new" not in without_history
+
+
+@pytest.mark.parametrize("own,market,title,ending", [
+    (164.1, 38.54, "You left WIG behind.", "That is 4.3 times the WIG return."),
+    (5, 9, "You went up. WIG went up more.", "4.00 percentage points behind."),
+    (5, -9, "You left WIG behind.", "14.00 percentage points ahead."),
+    (-5, -9, "A rough year. Rougher for WIG.", "4.00 percentage points ahead. It is still a loss."),
+    (-5, 9, "This one left a mark.", "14.00 percentage points behind."),
+    (-5, None, "This one left a mark.", "-5.00% for you."),
+    (7, 7, "You and WIG, side by side.", "A dead heat."),
+])
+def test_journey_opening_matches_the_result(own, market, title, ending):
+    opening = yearly_email._journey_opening(own, market, "WIG")
+    assert opening[0] == title and opening[1].endswith(ending)
+
+
+def test_markets_are_explained_and_listed_from_poland_to_the_world():
+    ids = ["MSCI_WORLD", "SP500", "NASDAQ", "FTSE100", "DAX", "WIG"]
+    context = [{"id": key, "name": key, "currency": "X", "return_pct": 1} for key in ids]
+    journey = {"benchmark_id": "CUSTOM", "benchmark_name": "Custom", "benchmark_return_pct": 2}
+    names = [row["name"] for row in yearly_email._market_rows({"market_context": context, "journey": journey})]
+    assert names == ["Poland (WIG)", "Germany (DAX)", "Great Britain (FTSE 100)", "US tech (NASDAQ)",
+                     "US (S&P 500)", "Custom", "World (MSCI World)"]
 
 
 @pytest.mark.parametrize("months,shift", [(1, 0), (12, -60), (5, -200)])
@@ -263,7 +293,7 @@ def test_loss_partial_year_and_missing_sections():
     subject, text, _ = yearly_email.render_yearly_letter(PROFILE, document)
     text = text.replace("\u00a0", " ")
     assert "so far" in subject and "A hard year so far." in text
-    assert "On 28 December your portfolio was worth" in text and "The market took 700 PLN along the way." in text
+    assert "By 28 December you had" in text and "Then the market took 700 PLN. That is a real loss." in text
     assert "Losing less is still losing." in text
     assert "No trades." in text and "Wallets:" not in text and "Highest value" not in text
     assert "You now hold 6 holdings" in text
